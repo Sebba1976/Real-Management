@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-22 — v0.2.1 — Local build asset path fix
+
+- **Scope:** Make the built frontend render when `dist/index.html` is opened directly from a local file URL.
+- **Files:** `apps/frontend/vite.config.ts`, `apps/frontend/package.json`, `apps/frontend/package-lock.json`, `Cargo.toml`, `Cargo.lock`, `CHANGELOG.md`.
+- **Rationale:** The default root-relative Vite asset URLs resolved to `file:///F:/assets/...` and were blocked, producing a white screen in the local preview.
+- **Behaviour:** Vite now emits relative asset URLs (`./assets/...`), preserving normal browser hosting while supporting packaged/local index files.
+- **Migration/data impact:** None; no database or stored data exists.
+- **Verification:** `npm ci`, `npm run check`, `npm run build`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace` passed. The shared local file browser page rendered successfully without failed asset requests.
+- **Rollback:** Revert the release commit; no data rollback is required.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** Expected URL `https://github.com/Sebba1976/Real-Management/releases/tag/v0.2.1`; publication must be verified separately.
+
 ## 2026-12-22 — v0.2.0 — Phase 1 foundation started
 
 - **Scope:** Establish the initial Rust workspace/domain boundary and shared Svelte/Vite frontend shell.

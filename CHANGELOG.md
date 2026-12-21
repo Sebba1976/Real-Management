@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.1] - 2026-12-22
+
+### Fixed
+
+- Configured relative Vite asset paths so the packaged `dist/index.html` works when opened directly from a local file URL.
+
+### Verification and release
+
+- Rust checks and frontend type-check/build passed.
+- Local browser smoke test passed from `file:///.../apps/frontend/dist/index.html`.
+- Native Windows and Android builds remain untested.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
