@@ -1,0 +1,28 @@
+# Data model foundation
+
+The production schema is intentionally not created in this foundation slice. The following boundaries are the contract for the first migrations and prevent catalogue, physical stock and customer-owned assets from being conflated.
+
+## Initial entity groups
+
+- **Party**: shared customer/supplier identity with role records, contact details, addresses and tax defaults.
+- **Product**: catalogue description, SKU, identifiers, tax setting and commercial defaults.
+- **ProductSupplier**: supplier-specific item number, cost, currency, pack size, order minimum and lead time.
+- **StockUnit**: physical business-owned unit with acquisition cost, identifier type/value, condition, location and status.
+- **StockMovement**: immutable receipt, reservation, release, issue, return, transfer or adjustment event with actor, reason and source document.
+- **RepairAsset**: customer-owned equipment; it may reference Product but never changes business stock.
+- **Job**: repair workflow and history, with separate internal/customer-visible notes and linked reservations.
+- **PurchaseOrder / PurchaseLine / Receipt**: ordered, earmarked and received quantities with idempotent receipt operation IDs.
+- **Quote / Invoice / Payment**: document snapshots, effective tax resolution and issue-time numbering/audit history.
+
+## Invariants to encode in migrations and application transactions
+
+1. A stock reservation cannot make available quantity negative.
+2. Issuing an already reserved item clears that reservation and creates one issue movement; it does not deduct twice.
+3. Customer-owned repair assets never create stock movements.
+4. Serial and custom identifiers are unique where applicable; `N/A` is an identifier type, not a shared identifier value.
+5. Purchase receipts are idempotent and cannot exceed the unreceived line quantity without an explicit surplus path.
+6. Issued invoice numbers are allocated atomically per business/series and are never reused.
+7. Issued document totals and tax resolutions are immutable; corrections use credit/cancellation workflows.
+
+The first persistence slice must add explicit SQL migrations, foreign keys, unique constraints, indexes, audit fields, archive flags and rollback guidance before records are stored.
+

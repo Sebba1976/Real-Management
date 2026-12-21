@@ -1,0 +1,7 @@
+/target/
+/apps/frontend/node_modules/
+/apps/frontend/dist/
+.env
+.env.*
+!.env.example
+
