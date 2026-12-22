@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.1] - 2026-12-22
+
+### Added
+
+- Added a GitHub Actions Pages deployment for the shared frontend.
+- The `phase1-foundation` branch now builds and publishes `apps/frontend/dist` to the repository Pages site.
+
+### Verification and release
+
+- Local Rust and frontend checks/build passed before publication.
+- GitHub Actions and live Pages URL require remote verification after the workflow runs.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

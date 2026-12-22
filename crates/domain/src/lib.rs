@@ -5,7 +5,7 @@
 //! consistent across desktop, Android and browser-connected deployments.
 
 /// The product's current foundation release.
-pub const FOUNDATION_VERSION: &str = "0.3.0";
+pub const FOUNDATION_VERSION: &str = "0.3.1";
 
 /// The supported stock valuation policies planned for the first inventory slice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,7 +25,7 @@ mod tests {
 
     #[test]
     fn foundation_policy_is_explicit() {
-        assert_eq!(FOUNDATION_VERSION, "0.3.0");
+        assert_eq!(FOUNDATION_VERSION, "0.3.1");
         assert_eq!(
             INITIAL_STOCK_VALUATION,
             StockValuationPolicy::WeightedAverage

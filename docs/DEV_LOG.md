@@ -1,5 +1,16 @@
 # Development log
 
+## 2026-12-22 — v0.3.1 — GitHub Pages deployment
+
+- **Scope:** Publish the static first-version frontend to GitHub Pages for browser testing.
+- **Files:** `.github/workflows/deploy-pages.yml`, `Cargo.toml`, `Cargo.lock`, `crates/domain/src/lib.rs`, `apps/frontend/package.json`, `apps/frontend/package-lock.json`, `CHANGELOG.md`.
+- **Behaviour:** Pushes to `phase1-foundation` build the frontend with npm and deploy `apps/frontend/dist` using the official Pages actions.
+- **Data/migration impact:** None. The deployed app still stores test records only in each browser's local storage.
+- **Verification:** Local Rust and frontend checks/build passed. Remote Actions run and live URL are to be verified after pushing the workflow.
+- **Rollback:** Revert the deployment workflow commit or disable the Pages workflow; no data rollback is required.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** Expected URL `https://github.com/Sebba1976/Real-Management/releases/tag/v0.3.1`; Pages URL `https://sebba1976.github.io/Real-Management/`.
+
 ## 2026-12-22 — v0.3.0 — First usable local workflow
 
 - **Scope:** Turn the foundation status page into a local catalogue and contacts workspace suitable for initial testing.
