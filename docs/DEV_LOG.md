@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-22 — v0.3.0 — First usable local workflow
+
+- **Scope:** Turn the foundation status page into a local catalogue and contacts workspace suitable for initial testing.
+- **Files:** `apps/frontend/src/App.svelte`, `apps/frontend/src/app.css`, `Cargo.toml`, `Cargo.lock`, `crates/domain/src/lib.rs`, `apps/frontend/package.json`, `apps/frontend/package-lock.json`, `CHANGELOG.md`.
+- **Behaviour:** Users can add/search/remove products and customer/supplier contacts. Product SKU duplicates are rejected, required names are validated, AUD catalogue value is calculated, and records persist in browser local storage.
+- **Data/migration impact:** Browser-only storage keys `real-management.products.v1` and `real-management.contacts.v1` are created by the frontend. No server database or migration is involved.
+- **Verification:** Rust formatting, clippy and tests passed. `npm ci`, `npm run check` and `npm run build` passed; Svelte reported deprecation warnings for legacy syntax but no errors. HTTP serving was started locally. Browser-control interaction could not be repeated after the server restart because the shared browser endpoint became unavailable.
+- **Assumptions:** This is a local test slice, not production inventory/accounting storage. Data must later migrate into the authoritative Rust/SQL persistence layer.
+- **Rollback:** Revert the release commit; local browser storage can be cleared manually if test data must be removed.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** Expected URL `https://github.com/Sebba1976/Real-Management/releases/tag/v0.3.0`; publication must be verified separately.
+
 ## 2026-12-22 — v0.2.1 — Local build asset path fix
 
 - **Scope:** Make the built frontend render when `dist/index.html` is opened directly from a local file URL.

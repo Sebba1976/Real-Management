@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0] - 2026-12-22
+
+### Added
+
+- Added the first usable local workflow: dashboard, product catalogue, customer/supplier contacts, search, validation and browser persistence.
+- Added responsive navigation and summary cards for catalogue quantity, contacts and catalogue value.
+
+### Verification and release
+
+- Frontend type-check/build and Rust checks passed; browser-control smoke testing was unavailable after the dev server started.
+- API, PostgreSQL, SQLite sync, Tauri, Windows and Android workflows are not part of this slice.
+
 ## [0.2.1] - 2026-12-22
 
 ### Fixed

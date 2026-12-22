@@ -4,10 +4,11 @@ Real Management is a cross-platform business application for inventory, customer
 
 ## Phase 1 foundation
 
-This first slice establishes the repository boundaries and a browser-renderable frontend shell:
+The first usable slice establishes the repository boundaries and a browser-renderable local workspace:
 
 - `crates/domain` contains platform-neutral business primitives.
-- `apps/frontend` contains the shared Svelte/Vite UI.
+- `apps/frontend` contains the shared Svelte/Vite UI, dashboard, catalogue and contacts workflows.
+- Products and customer/supplier contacts can be created, searched and removed; test records persist in browser local storage.
 - The API, persistence, synchronisation and Tauri wrapper remain planned boundaries; no production data model or migration exists yet.
 
 ## Development prerequisites
