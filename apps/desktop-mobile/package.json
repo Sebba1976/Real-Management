@@ -1,12 +1,15 @@
 {
   "name": "real-management-desktop-mobile",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "scripts": {
     "tauri": "tauri",
     "build": "npm run tauri build"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.9.5"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.9.0"
   }
 }

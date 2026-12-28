@@ -9,7 +9,7 @@ Real Management uses a shared web UI and a Rust domain/backend rather than separ
 | `crates/domain` | Platform-neutral types and business policies | Created |
 | `apps/frontend` | Responsive TypeScript/Svelte/Vite UI, usable in browser and Tauri | Shell created |
 | `apps/api` | Versioned Axum/Tokio JSON API and PostgreSQL migrations | Product/party persistence slice |
-| `crates/persistence` | SQLx adapters for PostgreSQL authority and SQLite local mode | Planned |
+| `crates/persistence` | SQLx adapters for PostgreSQL authority and SQLite local mode | Tauri local adapter added; shared crate planned |
 | `crates/sync` | Outbox, cursors, acknowledgements and conflict workflows | Planned |
 | `apps/desktop-mobile` | Tauri 2 Windows/Android wrapper and platform adapters | Desktop shell added; platform builds pending |
 
@@ -44,5 +44,7 @@ The frontend shell is designed to render in a browser and is suitable for Tauri 
 
 ## Installable application boundary
 
-`apps/desktop-mobile` is the Tauri 2 shell for the shared frontend and produces Windows MSI and NSIS targets. It is deliberately separate from the API process. The current installer can test the browser-local catalogue/contact fallback; API-backed inventory and repair jobs still require PostgreSQL and the Rust API. The next infrastructure slice is SQLite local authority so the installer can run the full tested workflow without a separately managed database.
+`apps/desktop-mobile` is the Tauri 2 shell for the shared frontend and produces Windows MSI and NSIS targets. It is deliberately separate from the API process. The installed application now creates `real-management.sqlite` in the Tauri app-local-data directory, applies embedded forward migrations on startup and exposes local Rust commands for catalogue, contacts, stock receipts, repair intake/status history and business settings. PostgreSQL remains the connected authority for online deployments; the local database is not silently merged with it.
+
+The local authority uses UUID record identifiers, UTC timestamps, version fields, archive timestamps and SQLite foreign keys. Stock quantities are stored as decimal text and receipt writes use unique idempotency keys. Business identity is a singleton settings record so the installer can be configured before additional business features are added.
 

@@ -2,6 +2,12 @@
 
 Migration `apps/api/migrations/0001_foundation.sql` creates the first production-shaped PostgreSQL boundary. It stores catalogue products, shared parties/roles and supplier-specific commercial data without conflating catalogue records with physical stock or customer-owned assets.
 
+## Local SQLite authority
+
+The installed Tauri application uses the embedded migration at `apps/desktop-mobile/src-tauri/migrations/0001_local_authority.sql`. It creates local `products`, `parties`, `stock_movements`, `repair_assets`, `repair_jobs`, `repair_job_status_history` and singleton `business_settings` tables. UUIDs are used for record IDs, decimal quantities and prices are stored as text, timestamps are UTC ISO-8601 strings, and archive/version fields preserve history. The local schema is a standalone authority for the current offline workflow; it is not automatically imported into PostgreSQL.
+
+`business_settings` is the initial configurable business identity boundary. It stores business/legal/trading names, ABN, contact details, address, currency, timezone and default tax settings. These values are workspace configuration and are not historical invoice snapshots; invoicing will snapshot resolved values when that slice is implemented.
+
 ## Initial entity groups
 
 - **Party**: shared customer/supplier identity with role records, contact details, addresses and tax defaults.

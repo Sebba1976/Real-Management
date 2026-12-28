@@ -1,6 +1,6 @@
 [package]
 name = "real-management-desktop"
-version = "0.7.0"
+version = "0.8.0"
 description = "Real Management Windows and Android application shell"
 authors = ["Real Management"]
 edition = "2021"
@@ -15,7 +15,12 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+chrono = "0.4"
+rust_decimal = { version = "1", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "sqlite", "uuid", "migrate"] }
 tauri = { version = "2", features = [] }
+uuid = { version = "1", features = ["serde", "v4"] }
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

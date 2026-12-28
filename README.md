@@ -11,7 +11,7 @@ The first usable slice establishes the repository boundaries and a browser-rende
 - `apps/api` provides a versioned Axum/Tokio JSON API backed by PostgreSQL migrations.
 - Products and shared customer/supplier parties can be listed, created, edited and archive-removed. Supplier-specific product costs and item numbers have a database boundary ready for purchasing.
 - The frontend uses the API when `VITE_API_BASE_URL` is set and keeps a local browser fallback for the static GitHub Pages test site.
-- Stock ledger, jobs, purchasing transactions, invoices, synchronisation and the Tauri wrapper remain later vertical slices.
+- The Windows installer includes a local SQLite authority for products, contacts, stock receipts, repair intake and business identity settings. Purchasing transactions, invoices and synchronisation remain later vertical slices.
 
 ## Development prerequisites
 
@@ -41,7 +41,9 @@ npm ci
 npm run build
 ```
 
-The installer packages the shared frontend and local browser fallback. API-backed inventory and repair jobs still require the API service and PostgreSQL; they are not embedded in the installer until the SQLite local-authority slice is verified.
+The installer packages the shared frontend and a Rust/SQLite local authority. It can run the current catalogue, contacts, stock receipt and repair-job workflows without PostgreSQL. The local database is created and migrated automatically in the Tauri app-local-data directory as `real-management.sqlite`. Connected API mode remains available when `VITE_API_BASE_URL` is configured.
+
+When the installed app starts for the first time, open Settings to enter the business name, legal/trading name, ABN, contact details, currency, timezone and default tax settings. These settings are stored locally with the SQLite workspace and are not yet synchronised to PostgreSQL.
 
 The authoritative architecture, data-model boundaries and current verification state are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) and [`docs/DEV_LOG.md`](docs/DEV_LOG.md).
 

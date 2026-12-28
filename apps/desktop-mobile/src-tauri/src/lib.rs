@@ -1,9 +1,26 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod local;
+
+use tauri::Manager;
+
 /// Creates the native shell around the shared frontend. Business rules remain in the Rust API/domain layers.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            let dir = app.path().app_local_data_dir()?;
+            std::fs::create_dir_all(&dir)?;
+            let db = tauri::async_runtime::block_on(local::create_pool(dir.join("real-management.sqlite")))?;
+            app.manage(db);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            local::local_list_products, local::local_create_product, local::local_update_product, local::local_archive_product,
+            local::local_list_parties, local::local_create_party, local::local_update_party, local::local_archive_party,
+            local::local_stock_summary, local::local_receive_stock, local::local_list_jobs, local::local_create_repair_asset,
+            local::local_create_repair_job, local::local_update_job_status, local::local_get_business_settings, local::local_save_business_settings
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Real Management");
 }

@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-28 — v0.8.0 — Standalone SQLite authority and business identity
+
+- **Scope:** Make the Windows installer usable without a separately managed PostgreSQL/API service before adding more business features.
+- **Files:** `apps/desktop-mobile/src-tauri/migrations/0001_local_authority.sql`, `apps/desktop-mobile/src-tauri/src/local.rs`, `apps/desktop-mobile/src-tauri/src/lib.rs`, shared frontend API/UI/CSS, package manifests and locks, README, architecture/data/user documentation, `CHANGELOG.md`.
+- **Behaviour:** The installed application creates and migrates a SQLite database in the app-local-data directory. Products, parties, stock receipts, repair assets/jobs, job status history and business settings persist through Rust/Tauri commands. Receipt retries are idempotent and quantities remain fixed-point decimal text.
+- **Business identity:** Settings now provides the initial local business identity and default tax configuration. It is intentionally local-only until connected-operation synchronisation is designed.
+- **Data/migration impact:** Adds the embedded SQLite migration and creates `real-management.sqlite` on first launch. It does not modify PostgreSQL or import browser fallback records.
+- **Verification:** Record exact Rust, frontend and Tauri build results below after the release build. Android and installed-app execution remain untested unless explicitly run.
+- **Rollback:** Use a history-preserving Git revert for code. Preserve or back up the app-local SQLite file before uninstalling a test installation; do not delete production data.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** To be filled after commit, tag, GitHub Release and Pages deployment verification.
+
 ## 2026-12-28 — v0.7.0 — Windows installable application shell
 
 - **Scope:** Package the shared frontend as a Tauri 2 Windows application so the current workflows can be tested outside a browser tab.

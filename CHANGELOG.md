@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.0] - 2026-12-28
+
+### Added
+
+- Added an embedded SQLite local authority to the Tauri installer with automatic first-run migrations.
+- Added standalone Rust commands for products, contacts, stock receipts with decimal quantities and idempotency, repair assets/jobs/status history and business identity settings.
+- Added the Settings workflow for business name, legal/trading name, ABN, contact details, currency, timezone and default GST settings.
+- Added the shared frontend Tauri API dependency so the same build can run in browser or as an installed desktop application.
+
+### Verification and release
+
+- Rust workspace checks, Tauri checks, frontend type-check and production build are required for this release; existing Svelte deprecation warnings remain non-fatal.
+- Windows MSI and NSIS installers are built from the same release commit. Installer execution and Android hardware builds remain untested here.
+- The local SQLite database is separate from PostgreSQL and is not synchronised or silently merged.
+
 ## [0.7.0] - 2026-12-28
 
 ### Added

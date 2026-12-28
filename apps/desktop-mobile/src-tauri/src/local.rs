@@ -1,0 +1,77 @@
+use chrono::Utc;
+use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
+use sqlx::{sqlite::SqlitePoolOptions, SqlitePool};
+use tauri::State;
+use uuid::Uuid;
+
+pub struct LocalDb(pub SqlitePool);
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct Product { pub id: String, pub name: String, pub sku: String, pub brand: Option<String>, pub category: Option<String>, pub selling_price: String, pub currency: String, pub active: i64, pub version: i64 }
+#[derive(Debug, Deserialize)]
+pub struct ProductInput { pub name: String, pub sku: String, pub brand: Option<String>, pub category: Option<String>, pub selling_price: String }
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct Party { pub id: String, pub display_name: String, pub email: Option<String>, pub phone: Option<String>, pub active: i64, pub version: i64 }
+#[derive(Debug, Deserialize)]
+pub struct PartyInput { pub display_name: String, pub email: Option<String>, pub phone: Option<String>, pub roles: Vec<String> }
+#[derive(Debug, Serialize)]
+pub struct StockSummary { pub product_id: String, pub on_hand: String, pub reserved: String, pub available: String }
+#[derive(Debug, Deserialize)]
+pub struct ReceiptInput { pub quantity: String, pub idempotency_key: String }
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct RepairJob { pub id: String, pub job_number: String, pub customer_party_id: String, pub repair_asset_id: String, pub status: String, pub priority: String, pub client_fault: String, pub estimate: Option<String>, pub intake_at: String }
+#[derive(Debug, Deserialize)]
+pub struct RepairAssetInput { pub customer_party_id: String, pub description: String, pub identifier_type: String, pub identifier_value: Option<String> }
+#[derive(Debug, Deserialize)]
+pub struct RepairJobInput { pub customer_party_id: String, pub repair_asset_id: String, pub client_fault: String, pub priority: String, pub estimate: Option<String> }
+#[derive(Debug, Deserialize, Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct BusinessSettingsInput { pub business_name: String, pub legal_name: String, pub trading_name: String, pub abn: String, pub email: String, pub phone: String, pub address: String, pub currency: String, pub timezone: String, pub default_tax_code: String, pub default_tax_rate: String }
+
+#[derive(Debug, Serialize)]
+pub struct IdResponse { pub id: String }
+
+pub async fn create_pool(path: std::path::PathBuf) -> Result<LocalDb, sqlx::Error> {
+    let url = format!("sqlite://{}?mode=rwc", path.to_string_lossy().replace('\\', "/"));
+    let pool = SqlitePoolOptions::new().max_connections(1).connect(&url).await?;
+    sqlx::migrate!("./migrations").run(&pool).await?;
+    Ok(LocalDb(pool))
+}
+
+fn now() -> String { Utc::now().to_rfc3339() }
+fn new_id() -> String { Uuid::new_v4().to_string() }
+
+#[tauri::command]
+pub async fn local_list_products(db: State<'_, LocalDb>) -> Result<Vec<Product>, String> { sqlx::query_as("SELECT id,name,sku,brand,category,selling_price,currency,active,version FROM products WHERE archived_at IS NULL ORDER BY name,sku").fetch_all(&db.0).await.map_err(|e| e.to_string()) }
+#[tauri::command]
+pub async fn local_create_product(db: State<'_, LocalDb>, input: ProductInput) -> Result<Product, String> { let id=new_id(); let t=now(); sqlx::query("INSERT INTO products (id,name,sku,brand,category,selling_price,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)").bind(&id).bind(input.name.trim()).bind(input.sku.trim().to_uppercase()).bind(input.brand).bind(input.category).bind(input.selling_price).bind(&t).bind(&t).execute(&db.0).await.map_err(|e|e.to_string())?; sqlx::query_as("SELECT id,name,sku,brand,category,selling_price,currency,active,version FROM products WHERE id=?").bind(id).fetch_one(&db.0).await.map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_update_product(db: State<'_, LocalDb>, id: String, input: ProductInput) -> Result<Product, String> { let t=now(); sqlx::query("UPDATE products SET name=?,sku=?,brand=?,category=?,selling_price=?,updated_at=?,version=version+1 WHERE id=? AND archived_at IS NULL").bind(input.name.trim()).bind(input.sku.trim().to_uppercase()).bind(input.brand).bind(input.category).bind(input.selling_price).bind(t).bind(&id).execute(&db.0).await.map_err(|e|e.to_string())?; sqlx::query_as("SELECT id,name,sku,brand,category,selling_price,currency,active,version FROM products WHERE id=?").bind(id).fetch_one(&db.0).await.map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_archive_product(db: State<'_, LocalDb>, id: String) -> Result<(), String> { sqlx::query("UPDATE products SET archived_at=?,active=0,updated_at=? WHERE id=?").bind(now()).bind(now()).bind(id).execute(&db.0).await.map(|_|()).map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_list_parties(db: State<'_, LocalDb>) -> Result<Vec<Party>, String> { sqlx::query_as("SELECT id,display_name,email,phone,active,version FROM parties WHERE archived_at IS NULL ORDER BY display_name").fetch_all(&db.0).await.map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_create_party(db: State<'_, LocalDb>, input: PartyInput) -> Result<Party, String> { let PartyInput { display_name, email, phone, roles: _roles } = input; let id=new_id(); let t=now(); sqlx::query("INSERT INTO parties (id,display_name,email,phone,created_at,updated_at) VALUES (?,?,?,?,?,?)").bind(&id).bind(display_name.trim()).bind(email).bind(phone).bind(&t).bind(&t).execute(&db.0).await.map_err(|e|e.to_string())?; sqlx::query_as("SELECT id,display_name,email,phone,active,version FROM parties WHERE id=?").bind(id).fetch_one(&db.0).await.map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_update_party(db: State<'_, LocalDb>, id: String, input: PartyInput) -> Result<Party, String> { let PartyInput { display_name, email, phone, roles: _roles } = input; sqlx::query("UPDATE parties SET display_name=?,email=?,phone=?,updated_at=?,version=version+1 WHERE id=?").bind(display_name.trim()).bind(email).bind(phone).bind(now()).bind(&id).execute(&db.0).await.map_err(|e|e.to_string())?; sqlx::query_as("SELECT id,display_name,email,phone,active,version FROM parties WHERE id=?").bind(id).fetch_one(&db.0).await.map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_archive_party(db: State<'_, LocalDb>, id: String) -> Result<(), String> { sqlx::query("UPDATE parties SET archived_at=?,active=0,updated_at=? WHERE id=?").bind(now()).bind(now()).bind(id).execute(&db.0).await.map(|_|()).map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_stock_summary(db: State<'_, LocalDb>, id: String) -> Result<StockSummary, String> { let quantities: Vec<String>=sqlx::query_scalar("SELECT quantity FROM stock_movements WHERE product_id=?").bind(&id).fetch_all(&db.0).await.map_err(|e|e.to_string())?; let on=quantities.into_iter().try_fold(Decimal::ZERO, |total, quantity| quantity.parse::<Decimal>().map(|value| total+value)).map_err(|_|"stored stock quantity is invalid".to_string())?; let value=on.normalize().to_string(); Ok(StockSummary{product_id:id,on_hand:value.clone(),reserved:"0".into(),available:value}) }
+#[tauri::command]
+pub async fn local_receive_stock(db: State<'_, LocalDb>, id: String, input: ReceiptInput) -> Result<(), String> { let _:Decimal=input.quantity.parse().map_err(|_|"quantity must be decimal".to_string())?; sqlx::query("INSERT INTO stock_movements (id,product_id,movement_type,quantity,idempotency_key,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(idempotency_key) DO NOTHING").bind(new_id()).bind(id).bind("receipt").bind(input.quantity).bind(input.idempotency_key).bind(now()).execute(&db.0).await.map(|_|()).map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_list_jobs(db: State<'_, LocalDb>) -> Result<Vec<RepairJob>, String> { sqlx::query_as("SELECT id,job_number,customer_party_id,repair_asset_id,status,priority,client_fault,estimate,intake_at FROM repair_jobs ORDER BY intake_at DESC").fetch_all(&db.0).await.map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_create_repair_asset(db: State<'_, LocalDb>, input: RepairAssetInput) -> Result<IdResponse, String> { let id=new_id(); if input.identifier_type!="na" && input.identifier_value.as_deref().unwrap_or("").trim().is_empty(){return Err("identifier value is required".into())}; sqlx::query("INSERT INTO repair_assets (id,customer_party_id,description,identifier_type,identifier_value,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").bind(&id).bind(input.customer_party_id).bind(input.description).bind(input.identifier_type).bind(input.identifier_value).bind(now()).bind(now()).execute(&db.0).await.map_err(|e|e.to_string())?; Ok(IdResponse{id}) }
+#[tauri::command]
+pub async fn local_create_repair_job(db: State<'_, LocalDb>, input: RepairJobInput) -> Result<RepairJob, String> { let id=new_id(); let number: i64=sqlx::query_scalar("SELECT COALESCE(MAX(CAST(substr(job_number,5) AS INTEGER)),0)+1 FROM repair_jobs").fetch_one(&db.0).await.map_err(|e|e.to_string())?; let job_number=format!("JOB-{number:06}"); let t=now(); sqlx::query("INSERT INTO repair_jobs (id,job_number,customer_party_id,repair_asset_id,status,priority,client_fault,estimate,intake_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(&id).bind(&job_number).bind(input.customer_party_id).bind(input.repair_asset_id).bind("draft").bind(input.priority).bind(input.client_fault).bind(input.estimate).bind(&t).bind(&t).execute(&db.0).await.map_err(|e|e.to_string())?; sqlx::query("INSERT INTO repair_job_status_history (id,job_id,status,changed_at) VALUES (?,?,?,?)").bind(new_id()).bind(&id).bind("draft").bind(&t).execute(&db.0).await.map_err(|e|e.to_string())?; sqlx::query_as("SELECT id,job_number,customer_party_id,repair_asset_id,status,priority,client_fault,estimate,intake_at FROM repair_jobs WHERE id=?").bind(id).fetch_one(&db.0).await.map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_update_job_status(db: State<'_, LocalDb>, id: String, status: String) -> Result<RepairJob, String> { let t=now(); sqlx::query("UPDATE repair_jobs SET status=?,updated_at=?,version=version+1 WHERE id=?").bind(&status).bind(&t).bind(&id).execute(&db.0).await.map_err(|e|e.to_string())?; sqlx::query("INSERT INTO repair_job_status_history (id,job_id,status,changed_at) VALUES (?,?,?,?)").bind(new_id()).bind(&id).bind(status).bind(t).execute(&db.0).await.map_err(|e|e.to_string())?; sqlx::query_as("SELECT id,job_number,customer_party_id,repair_asset_id,status,priority,client_fault,estimate,intake_at FROM repair_jobs WHERE id=?").bind(id).fetch_one(&db.0).await.map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_get_business_settings(db: State<'_, LocalDb>) -> Result<BusinessSettingsInput, String> { sqlx::query_as::<_, BusinessSettingsInput>("SELECT business_name,legal_name,trading_name,abn,email,phone,address,currency,timezone,default_tax_code,default_tax_rate FROM business_settings WHERE id=1").fetch_one(&db.0).await.map_err(|e|e.to_string()) }
+#[tauri::command]
+pub async fn local_save_business_settings(db: State<'_, LocalDb>, input: BusinessSettingsInput) -> Result<BusinessSettingsInput, String> { sqlx::query("UPDATE business_settings SET business_name=?,legal_name=?,trading_name=?,abn=?,email=?,phone=?,address=?,currency=?,timezone=?,default_tax_code=?,default_tax_rate=?,updated_at=? WHERE id=1").bind(&input.business_name).bind(&input.legal_name).bind(&input.trading_name).bind(&input.abn).bind(&input.email).bind(&input.phone).bind(&input.address).bind(&input.currency).bind(&input.timezone).bind(&input.default_tax_code).bind(&input.default_tax_rate).bind(now()).execute(&db.0).await.map_err(|e|e.to_string())?; Ok(input) }
+
