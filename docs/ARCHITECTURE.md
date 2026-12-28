@@ -8,12 +8,18 @@ Real Management uses a shared web UI and a Rust domain/backend rather than separ
 | --- | --- | --- |
 | `crates/domain` | Platform-neutral types and business policies | Created |
 | `apps/frontend` | Responsive TypeScript/Svelte/Vite UI, usable in browser and Tauri | Shell created |
-| `apps/api` | Versioned Axum/Tokio HTTPS JSON API | Planned next slice |
+| `apps/api` | Versioned Axum/Tokio JSON API and PostgreSQL migrations | Product/party persistence slice |
 | `crates/persistence` | SQLx adapters for PostgreSQL authority and SQLite local mode | Planned |
 | `crates/sync` | Outbox, cursors, acknowledgements and conflict workflows | Planned |
 | `apps/desktop-mobile` | Tauri 2 Windows/Android wrapper and platform adapters | Planned |
 
 The authoritative online store will be PostgreSQL. Native local-only mode will use SQLite, while browser caches will use IndexedDB. Clients will never receive database credentials. Online writes will be validated and authorised server-side.
+
+## Persistence slice (v0.4.0)
+
+The API exposes `/health`, `/api/v1/products`, `/api/v1/products/{id}`, `/api/v1/products/{id}/suppliers`, `/api/v1/parties` and `/api/v1/parties/{id}`. Product and party updates increment a record version; archive operations preserve rows rather than deleting linked history. Money is represented by PostgreSQL `NUMERIC` and `rust_decimal` in Rust. The local development API is intentionally unauthenticated and must not be exposed publicly until identity, roles and HTTPS are added.
+
+This release establishes catalogue and contacts only. Sections 4.2–4.7 remain staged work: later slices will add the stock ledger, repair assets/jobs, purchase receipts, invoice/tax/payment transactions, attachments/barcodes and sync conflict handling.
 
 ## Cross-cutting rules
 

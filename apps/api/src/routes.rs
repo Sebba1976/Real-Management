@@ -1,0 +1,228 @@
+use axum::{
+    extract::{Path, State},
+    routing::get,
+    Json, Router,
+};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::{
+    models::{Party, PartyInput, Product, ProductInput, ProductSupplier, ProductSupplierInput},
+    parse_uuid, ApiError, AppState,
+};
+
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .route("/health", get(health))
+        .route("/api/v1/products", get(list_products).post(create_product))
+        .route(
+            "/api/v1/products/{id}",
+            get(get_product).put(update_product).delete(archive_product),
+        )
+        .route(
+            "/api/v1/products/{id}/suppliers",
+            get(list_product_suppliers).post(add_product_supplier),
+        )
+        .route("/api/v1/parties", get(list_parties).post(create_party))
+        .route(
+            "/api/v1/parties/{id}",
+            get(get_party).put(update_party).delete(archive_party),
+        )
+        .with_state(state)
+}
+
+async fn health(State(pool): State<PgPool>) -> Result<Json<serde_json::Value>, ApiError> {
+    sqlx::query_scalar::<_, i32>("SELECT 1")
+        .fetch_one(&pool)
+        .await?;
+    Ok(Json(
+        serde_json::json!({ "status": "ok", "service": "real-management-api" }),
+    ))
+}
+
+async fn list_products(State(pool): State<PgPool>) -> Result<Json<Vec<Product>>, ApiError> {
+    let rows = sqlx::query_as::<_, Product>(
+        "SELECT * FROM products WHERE archived_at IS NULL ORDER BY name, sku",
+    )
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(rows))
+}
+
+async fn get_product(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<Product>, ApiError> {
+    let id = parse_uuid(&id)?;
+    sqlx::query_as::<_, Product>("SELECT * FROM products WHERE id = $1 AND archived_at IS NULL")
+        .bind(id)
+        .fetch_optional(&pool)
+        .await?
+        .map(Json)
+        .ok_or(ApiError::NotFound)
+}
+
+async fn create_product(
+    State(pool): State<PgPool>,
+    Json(input): Json<ProductInput>,
+) -> Result<Json<Product>, ApiError> {
+    let name = required(input.name, "name")?;
+    let sku = required(input.sku, "sku")?.to_uppercase();
+    let product = sqlx::query_as::<_, Product>("INSERT INTO products (id, name, sku, brand, model_part_number, category, description, unit_of_measure, condition, selling_price, currency, tax_code, tax_override_rate) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *")
+        .bind(Uuid::new_v4()).bind(name).bind(sku).bind(input.brand).bind(input.model_part_number).bind(input.category).bind(input.description)
+        .bind(input.unit_of_measure.unwrap_or_else(|| "each".into())).bind(input.condition.unwrap_or_else(|| "new".into()))
+        .bind(input.selling_price.unwrap_or_default()).bind(input.currency.unwrap_or_else(|| "AUD".into()).to_uppercase())
+        .bind(input.tax_code).bind(input.tax_override_rate).fetch_one(&pool).await?;
+    Ok(Json(product))
+}
+
+async fn update_product(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+    Json(input): Json<ProductInput>,
+) -> Result<Json<Product>, ApiError> {
+    let id = parse_uuid(&id)?;
+    let name = required(input.name, "name")?;
+    let sku = required(input.sku, "sku")?.to_uppercase();
+    let product = sqlx::query_as::<_, Product>("UPDATE products SET name=$2, sku=$3, brand=$4, model_part_number=$5, category=$6, description=$7, unit_of_measure=$8, condition=$9, selling_price=$10, currency=$11, tax_code=$12, tax_override_rate=$13, updated_at=NOW(), version=version+1 WHERE id=$1 AND archived_at IS NULL RETURNING *")
+        .bind(id).bind(name).bind(sku).bind(input.brand).bind(input.model_part_number).bind(input.category).bind(input.description)
+        .bind(input.unit_of_measure.unwrap_or_else(|| "each".into())).bind(input.condition.unwrap_or_else(|| "new".into()))
+        .bind(input.selling_price.unwrap_or_default()).bind(input.currency.unwrap_or_else(|| "AUD".into()).to_uppercase())
+        .bind(input.tax_code).bind(input.tax_override_rate).fetch_optional(&pool).await?;
+    product.map(Json).ok_or(ApiError::NotFound)
+}
+
+async fn archive_product(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    archive(&pool, "products", &parse_uuid(&id)?).await?;
+    Ok(Json(serde_json::json!({ "archived": true })))
+}
+
+async fn list_parties(State(pool): State<PgPool>) -> Result<Json<Vec<Party>>, ApiError> {
+    let rows = sqlx::query_as::<_, Party>(
+        "SELECT * FROM parties WHERE archived_at IS NULL ORDER BY display_name",
+    )
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(rows))
+}
+
+async fn get_party(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<Party>, ApiError> {
+    let id = parse_uuid(&id)?;
+    sqlx::query_as::<_, Party>("SELECT * FROM parties WHERE id = $1 AND archived_at IS NULL")
+        .bind(id)
+        .fetch_optional(&pool)
+        .await?
+        .map(Json)
+        .ok_or(ApiError::NotFound)
+}
+
+async fn create_party(
+    State(pool): State<PgPool>,
+    Json(input): Json<PartyInput>,
+) -> Result<Json<Party>, ApiError> {
+    let party = save_party(&pool, Uuid::new_v4(), input, false).await?;
+    Ok(Json(party))
+}
+
+async fn update_party(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+    Json(input): Json<PartyInput>,
+) -> Result<Json<Party>, ApiError> {
+    let id = parse_uuid(&id)?;
+    let party = save_party(&pool, id, input, true).await?;
+    Ok(Json(party))
+}
+
+async fn archive_party(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    archive(&pool, "parties", &parse_uuid(&id)?).await?;
+    Ok(Json(serde_json::json!({ "archived": true })))
+}
+
+async fn list_product_suppliers(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<ProductSupplier>>, ApiError> {
+    let product_id = parse_uuid(&id)?;
+    let rows = sqlx::query_as::<_, ProductSupplier>(
+        "SELECT * FROM product_suppliers WHERE product_id=$1 ORDER BY preferred DESC, cost",
+    )
+    .bind(product_id)
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(rows))
+}
+
+async fn add_product_supplier(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+    Json(input): Json<ProductSupplierInput>,
+) -> Result<Json<ProductSupplier>, ApiError> {
+    let row = sqlx::query_as::<_, ProductSupplier>("INSERT INTO product_suppliers (id, product_id, supplier_party_id, supplier_item_number, cost, currency, preferred, pack_size, minimum_order_quantity, lead_time_days, cost_updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW()) RETURNING *")
+        .bind(Uuid::new_v4()).bind(parse_uuid(&id)?).bind(input.supplier_party_id).bind(input.supplier_item_number).bind(input.cost)
+        .bind(input.currency.unwrap_or_else(|| "AUD".into()).to_uppercase()).bind(input.preferred.unwrap_or(false))
+        .bind(input.pack_size.unwrap_or_default()).bind(input.minimum_order_quantity.unwrap_or_default()).bind(input.lead_time_days)
+        .fetch_one(&pool).await?;
+    Ok(Json(row))
+}
+
+fn required(value: String, field: &str) -> Result<String, ApiError> {
+    let value = value.trim().to_string();
+    (!value.is_empty())
+        .then_some(value)
+        .ok_or_else(|| ApiError::InvalidInput(format!("{field} is required")))
+}
+
+async fn save_party(
+    pool: &PgPool,
+    id: Uuid,
+    input: PartyInput,
+    updating: bool,
+) -> Result<Party, ApiError> {
+    let display_name = required(input.display_name, "display_name")?;
+    let mut tx = pool.begin().await?;
+    let row = if updating {
+        sqlx::query_as::<_, Party>("UPDATE parties SET display_name=$2, legal_name=$3, trading_name=$4, email=$5, phone=$6, abn=$7, currency=$8, tax_code=$9, notes=$10, updated_at=NOW(), version=version+1 WHERE id=$1 AND archived_at IS NULL RETURNING *")
+            .bind(id).bind(display_name).bind(input.legal_name).bind(input.trading_name).bind(input.email).bind(input.phone).bind(input.abn).bind(input.currency.unwrap_or_else(|| "AUD".into()).to_uppercase()).bind(input.tax_code).bind(input.notes).fetch_optional(&mut *tx).await?
+            .ok_or(ApiError::NotFound)?
+    } else {
+        sqlx::query_as::<_, Party>("INSERT INTO parties (id, display_name, legal_name, trading_name, email, phone, abn, currency, tax_code, notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *")
+            .bind(id).bind(display_name).bind(input.legal_name).bind(input.trading_name).bind(input.email).bind(input.phone).bind(input.abn).bind(input.currency.unwrap_or_else(|| "AUD".into()).to_uppercase()).bind(input.tax_code).bind(input.notes).fetch_one(&mut *tx).await?
+    };
+    sqlx::query("DELETE FROM party_roles WHERE party_id=$1")
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    for role in input.roles {
+        let role = role.to_lowercase();
+        if !["customer", "supplier"].contains(&role.as_str()) {
+            return Err(ApiError::InvalidInput(
+                "roles must contain customer and/or supplier".into(),
+            ));
+        }
+        sqlx::query("INSERT INTO party_roles (party_id, role) VALUES ($1,$2)")
+            .bind(id)
+            .bind(role)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(row)
+}
+
+async fn archive(pool: &PgPool, table: &str, id: &Uuid) -> Result<(), ApiError> {
+    let query = format!("UPDATE {table} SET archived_at=NOW(), active=false, updated_at=NOW(), version=version+1 WHERE id=$1 AND archived_at IS NULL");
+    let result = sqlx::query(&query).bind(id).execute(pool).await?;
+    (result.rows_affected() == 1)
+        .then_some(())
+        .ok_or(ApiError::NotFound)
+}

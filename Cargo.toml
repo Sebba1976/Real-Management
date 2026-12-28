@@ -2,10 +2,11 @@
 resolver = "2"
 members = [
     "crates/domain",
+    "apps/api",
 ]
 
 [workspace.package]
-version = "0.3.1"
+version = "0.4.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/Sebba1976/Real-Management"

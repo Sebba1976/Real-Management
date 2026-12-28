@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-28 — v0.4.0 — PostgreSQL catalogue and contacts persistence
+
+- **Scope:** Replace the add-only browser workflow with a first backend persistence slice for catalogue products and shared customer/supplier parties.
+- **Files:** `Cargo.toml`, `Cargo.lock`, `apps/api/`, `apps/frontend/src/App.svelte`, `apps/frontend/src/lib/api.ts`, `apps/frontend/src/vite-env.d.ts`, `apps/frontend/src/app.css`, `.env.example`, `infra/docker-compose.yml`, `README.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/USER_GUIDE.md`, `CHANGELOG.md`.
+- **Behaviour:** Products and contacts can be listed, opened in the edit form, updated and archive-removed. With `VITE_API_BASE_URL`, the frontend uses the Rust API; without it, the existing browser-local test fallback remains available.
+- **Data/migration impact:** Adds PostgreSQL migration `0001_foundation.sql` for parties, party roles, products and product suppliers. No existing browser-local data is deleted or automatically migrated; a controlled import is still required later.
+- **Verification:** `cargo check --workspace` passed and `npm run check` passed with Svelte deprecation warnings only. Full clippy/test/build and live PostgreSQL migration/API smoke checks remain to be run before release.
+- **Assumptions:** This is the smallest useful backend vertical slice covering catalogue/contact persistence. The API is development-only and unauthenticated until the security/connected-operation slice.
+- **Rollback:** Use a history-preserving Git revert. For database rollback, take a verified backup first; this release has no destructive down migration, so preserve the migration and roll forward with corrective migrations.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** To be filled after commit, tag, GitHub Release and Pages deployment verification.
+
 ## 2026-12-22 — v0.3.1 — GitHub Pages deployment
 
 - **Scope:** Publish the static first-version frontend to GitHub Pages for browser testing.

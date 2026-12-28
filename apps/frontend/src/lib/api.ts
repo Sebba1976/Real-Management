@@ -1,0 +1,47 @@
+export interface Product {
+  id: string;
+  name: string;
+  sku: string;
+  brand: string | null;
+  model_part_number: string | null;
+  category: string | null;
+  selling_price: number | string;
+  currency: string;
+  active: boolean;
+  version: number;
+}
+
+export interface Party {
+  id: string;
+  display_name: string;
+  email: string | null;
+  phone: string | null;
+  active: boolean;
+  version: number;
+}
+
+export interface ProductInput { name: string; sku: string; brand?: string; category?: string; selling_price: number; }
+export interface PartyInput { display_name: string; email?: string; phone?: string; roles: string[]; }
+
+const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+export const apiConfigured = Boolean(baseUrl);
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${baseUrl}${path}`, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { error?: string } | null;
+    throw new Error(body?.error ?? `API request failed (${response.status})`);
+  }
+  return await response.json() as T;
+}
+
+export const api = {
+  listProducts: () => request<Product[]>('/api/v1/products'),
+  createProduct: (input: ProductInput) => request<Product>('/api/v1/products', { method: 'POST', body: JSON.stringify(input) }),
+  updateProduct: (id: string, input: ProductInput) => request<Product>(`/api/v1/products/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
+  archiveProduct: (id: string) => request<{ archived: boolean }>(`/api/v1/products/${id}`, { method: 'DELETE' }),
+  listParties: () => request<Party[]>('/api/v1/parties'),
+  createParty: (input: PartyInput) => request<Party>('/api/v1/parties', { method: 'POST', body: JSON.stringify(input) }),
+  updateParty: (id: string, input: PartyInput) => request<Party>(`/api/v1/parties/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
+  archiveParty: (id: string) => request<{ archived: boolean }>(`/api/v1/parties/${id}`, { method: 'DELETE' }),
+};

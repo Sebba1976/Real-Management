@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.0] - 2026-12-28
+
+### Added
+
+- Added the first Rust/Axum PostgreSQL API and explicit foundation migration for products, shared parties/roles and supplier-specific product data.
+- Added UUID identifiers, archive-safe records, optimistic versions, UTC timestamps, fixed-point money fields, foreign keys, uniqueness checks and indexes.
+- Added API-backed product/contact loading, create, edit and archive actions to the frontend, while retaining local browser fallback when no API URL is configured.
+- Added Docker Compose PostgreSQL development service and `.env.example` configuration template.
+
+### Verification and release
+
+- `cargo check --workspace` and frontend `npm run check` passed; Svelte reported legacy-syntax deprecation warnings only.
+- Live PostgreSQL integration, authentication, stock/job/purchase/invoice transactions, Tauri, Windows and Android remain untested or out of scope for this slice.
+- This release is an implementation milestone, not a production deployment.
+
 ## [0.3.1] - 2026-12-22
 
 ### Added

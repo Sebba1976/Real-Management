@@ -1,0 +1,102 @@
+use chrono::{DateTime, Utc};
+use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct Product {
+    pub id: Uuid,
+    pub name: String,
+    pub sku: String,
+    pub brand: Option<String>,
+    pub model_part_number: Option<String>,
+    pub category: Option<String>,
+    pub description: Option<String>,
+    pub unit_of_measure: String,
+    pub condition: String,
+    pub selling_price: Decimal,
+    pub currency: String,
+    pub tax_code: Option<String>,
+    pub tax_override_rate: Option<Decimal>,
+    pub active: bool,
+    pub archived_at: Option<DateTime<Utc>>,
+    pub version: i64,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProductInput {
+    pub name: String,
+    pub sku: String,
+    pub brand: Option<String>,
+    pub model_part_number: Option<String>,
+    pub category: Option<String>,
+    pub description: Option<String>,
+    pub unit_of_measure: Option<String>,
+    pub condition: Option<String>,
+    pub selling_price: Option<Decimal>,
+    pub currency: Option<String>,
+    pub tax_code: Option<String>,
+    pub tax_override_rate: Option<Decimal>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct Party {
+    pub id: Uuid,
+    pub display_name: String,
+    pub legal_name: Option<String>,
+    pub trading_name: Option<String>,
+    pub email: Option<String>,
+    pub phone: Option<String>,
+    pub abn: Option<String>,
+    pub currency: String,
+    pub tax_code: Option<String>,
+    pub notes: Option<String>,
+    pub active: bool,
+    pub archived_at: Option<DateTime<Utc>>,
+    pub version: i64,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PartyInput {
+    pub display_name: String,
+    pub legal_name: Option<String>,
+    pub trading_name: Option<String>,
+    pub email: Option<String>,
+    pub phone: Option<String>,
+    pub abn: Option<String>,
+    pub currency: Option<String>,
+    pub tax_code: Option<String>,
+    pub notes: Option<String>,
+    pub roles: Vec<String>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct ProductSupplier {
+    pub id: Uuid,
+    pub product_id: Uuid,
+    pub supplier_party_id: Uuid,
+    pub supplier_item_number: Option<String>,
+    pub cost: Decimal,
+    pub currency: String,
+    pub preferred: bool,
+    pub pack_size: Decimal,
+    pub minimum_order_quantity: Decimal,
+    pub lead_time_days: Option<i32>,
+    pub cost_updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProductSupplierInput {
+    pub supplier_party_id: Uuid,
+    pub supplier_item_number: Option<String>,
+    pub cost: Decimal,
+    pub currency: Option<String>,
+    pub preferred: Option<bool>,
+    pub pack_size: Option<Decimal>,
+    pub minimum_order_quantity: Option<Decimal>,
+    pub lead_time_days: Option<i32>,
+}

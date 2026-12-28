@@ -1,6 +1,6 @@
 # Data model foundation
 
-The production schema is intentionally not created in this foundation slice. The following boundaries are the contract for the first migrations and prevent catalogue, physical stock and customer-owned assets from being conflated.
+Migration `apps/api/migrations/0001_foundation.sql` creates the first production-shaped PostgreSQL boundary. It stores catalogue products, shared parties/roles and supplier-specific commercial data without conflating catalogue records with physical stock or customer-owned assets.
 
 ## Initial entity groups
 
@@ -24,5 +24,5 @@ The production schema is intentionally not created in this foundation slice. The
 6. Issued invoice numbers are allocated atomically per business/series and are never reused.
 7. Issued document totals and tax resolutions are immutable; corrections use credit/cancellation workflows.
 
-The first persistence slice must add explicit SQL migrations, foreign keys, unique constraints, indexes, audit fields, archive flags and rollback guidance before records are stored.
+The current migration includes UUID primary keys, archive timestamps, optimistic record versions, UTC timestamps, fixed-point numeric money fields, foreign keys, uniqueness checks and lookup indexes. Stock movements, jobs, purchasing receipts and invoices require later forward migrations and transactional regression tests.
 

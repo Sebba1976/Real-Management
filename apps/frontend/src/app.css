@@ -90,6 +90,8 @@ code { color: #526e80; font-size: .76rem; }
 .role-badge.customer { color: #276c9b; background: #e5f2fa; }
 .role-badge.supplier { color: #a56321; background: #fff1df; }
 .icon-button { width: 1.7rem; height: 1.7rem; border: 0; border-radius: .35rem; color: #9aabb4; background: transparent; font-size: 1.2rem; line-height: 1; }
+.row-actions { white-space: nowrap; }
+.small-button { padding: .35rem .55rem; margin-right: .35rem; font-size: .72rem; }
 .icon-button:hover { color: #ac3f37; background: #fff0ef; }
 .empty-state { padding: 3.5rem 1rem; color: #6b7f8d; text-align: center; }
 .empty-icon { display: grid; width: 3rem; height: 3rem; margin: 0 auto 1rem; place-items: center; border-radius: .8rem; color: #b35f25; background: #fff1df; font-size: 1.4rem; }
