@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0] - 2026-12-28
+
+### Added
+
+- Added customer-owned repair assets with manufacturer serial, custom identifier or explicit N/A validation.
+- Added sequential job numbers, repair job cards, priority, intake/promised dates and estimate fields.
+- Added job status transitions and append-only status history through the API and Repair Jobs frontend workflow.
+
+### Verification and release
+
+- Rust formatting, clippy, tests, frontend type-check and production build passed.
+- Live PostgreSQL migration/API smoke testing remains untested because Docker and `psql` are unavailable in this environment.
+- Parts, labour, approvals, purchasing and invoicing remain later linked slices.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

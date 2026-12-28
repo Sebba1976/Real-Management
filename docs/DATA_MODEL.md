@@ -26,3 +26,5 @@ Migration `apps/api/migrations/0001_foundation.sql` creates the first production
 
 The migrations include UUID primary keys, archive timestamps, optimistic record versions, UTC timestamps, fixed-point numeric money fields, foreign keys, uniqueness checks and lookup indexes. `0002_inventory_ledger.sql` adds immutable movement entries and reservation rows; available stock is derived rather than independently edited. Stock movements are idempotent for receipt/issue retries and reservation operations are concurrency-checked. Jobs, purchasing receipts and invoices require later forward migrations and transactional regression tests.
 
+`0003_repair_jobs.sql` adds `repair_assets`, `repair_jobs` and `repair_job_status_history`. Customer-owned assets are linked to a party and may reference a catalogue product, but have no stock-ledger relationship. Job numbers are allocated from a database sequence and status history is retained when the current status changes.
+

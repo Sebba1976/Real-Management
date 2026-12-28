@@ -9,8 +9,9 @@ use uuid::Uuid;
 use crate::{
     models::{
         IssueInput, Party, PartyInput, Product, ProductInput, ProductSupplier,
-        ProductSupplierInput, ReceiptInput, ReservationInput, StockMovement, StockReservation,
-        StockSummary,
+        ProductSupplierInput, ReceiptInput, RepairAsset, RepairAssetInput, RepairJob,
+        RepairJobInput, RepairJobStatusHistory, ReservationInput, StatusInput, StockMovement,
+        StockReservation, StockSummary,
     },
     parse_uuid, ApiError, AppState,
 };
@@ -43,6 +44,20 @@ pub fn router(state: AppState) -> Router {
             "/api/v1/parties/{id}",
             get(get_party).put(update_party).delete(archive_party),
         )
+        .route(
+            "/api/v1/repair-assets",
+            get(list_repair_assets).post(create_repair_asset),
+        )
+        .route(
+            "/api/v1/repair-jobs",
+            get(list_repair_jobs).post(create_repair_job),
+        )
+        .route(
+            "/api/v1/repair-jobs/{id}",
+            get(get_repair_job).put(update_repair_job),
+        )
+        .route("/api/v1/repair-jobs/{id}/status", post(update_job_status))
+        .route("/api/v1/repair-jobs/{id}/history", get(list_job_history))
         .with_state(state)
 }
 
@@ -314,6 +329,167 @@ async fn issue_stock(
         .bind(Uuid::new_v4()).bind(product_id).bind(input.quantity).bind(input.location.unwrap_or_else(|| "Unassigned".into())).bind(input.source_reference).bind(input.idempotency_key).fetch_one(&mut *tx).await?;
     tx.commit().await?;
     Ok(Json(row))
+}
+
+async fn list_repair_assets(
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<RepairAsset>>, ApiError> {
+    let rows =
+        sqlx::query_as::<_, RepairAsset>("SELECT * FROM repair_assets ORDER BY updated_at DESC")
+            .fetch_all(&pool)
+            .await?;
+    Ok(Json(rows))
+}
+
+async fn create_repair_asset(
+    State(pool): State<PgPool>,
+    Json(input): Json<RepairAssetInput>,
+) -> Result<Json<RepairAsset>, ApiError> {
+    validate_identifier(&input.identifier_type, input.identifier_value.as_deref())?;
+    let row = sqlx::query_as::<_, RepairAsset>("INSERT INTO repair_assets (id, customer_party_id, product_id, description, brand, model, identifier_type, identifier_value, intake_condition, accessories) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *")
+        .bind(Uuid::new_v4()).bind(input.customer_party_id).bind(input.product_id).bind(required(input.description, "description")?).bind(input.brand).bind(input.model).bind(input.identifier_type).bind(input.identifier_value).bind(input.intake_condition).bind(input.accessories).fetch_one(&pool).await?;
+    Ok(Json(row))
+}
+
+async fn list_repair_jobs(State(pool): State<PgPool>) -> Result<Json<Vec<RepairJob>>, ApiError> {
+    let rows = sqlx::query_as::<_, RepairJob>("SELECT * FROM repair_jobs ORDER BY updated_at DESC")
+        .fetch_all(&pool)
+        .await?;
+    Ok(Json(rows))
+}
+
+async fn get_repair_job(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<RepairJob>, ApiError> {
+    let row = sqlx::query_as::<_, RepairJob>("SELECT * FROM repair_jobs WHERE id=$1")
+        .bind(parse_uuid(&id)?)
+        .fetch_optional(&pool)
+        .await?;
+    row.map(Json).ok_or(ApiError::NotFound)
+}
+
+async fn create_repair_job(
+    State(pool): State<PgPool>,
+    Json(input): Json<RepairJobInput>,
+) -> Result<Json<RepairJob>, ApiError> {
+    validate_job_input(&input)?;
+    let mut tx = pool.begin().await?;
+    let job_number: String =
+        sqlx::query_scalar("SELECT 'JOB-' || LPAD(nextval('job_number_seq')::text, 6, '0')")
+            .fetch_one(&mut *tx)
+            .await?;
+    let id = Uuid::new_v4();
+    let row = sqlx::query_as::<_, RepairJob>("INSERT INTO repair_jobs (id, job_number, customer_party_id, repair_asset_id, promised_at, technician_party_id, priority, client_fault, observations, estimate, customer_approved, agreed_estimate, internal_notes, customer_notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *")
+        .bind(id).bind(&job_number).bind(input.customer_party_id).bind(input.repair_asset_id).bind(input.promised_at).bind(input.technician_party_id).bind(input.priority.unwrap_or_else(|| "normal".into())).bind(required(input.client_fault, "client_fault")?).bind(input.observations).bind(input.estimate).bind(input.customer_approved).bind(input.agreed_estimate).bind(input.internal_notes).bind(input.customer_notes).fetch_one(&mut *tx).await?;
+    sqlx::query("INSERT INTO repair_job_status_history (id, job_id, status, note) VALUES ($1,$2,'draft','Job created')").bind(Uuid::new_v4()).bind(id).execute(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
+async fn update_repair_job(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+    Json(input): Json<RepairJobInput>,
+) -> Result<Json<RepairJob>, ApiError> {
+    validate_job_input(&input)?;
+    let row = sqlx::query_as::<_, RepairJob>("UPDATE repair_jobs SET customer_party_id=$2, repair_asset_id=$3, promised_at=$4, technician_party_id=$5, priority=$6, client_fault=$7, observations=$8, estimate=$9, customer_approved=$10, agreed_estimate=$11, internal_notes=$12, customer_notes=$13, updated_at=NOW(), version=version+1 WHERE id=$1 RETURNING *")
+        .bind(parse_uuid(&id)?).bind(input.customer_party_id).bind(input.repair_asset_id).bind(input.promised_at).bind(input.technician_party_id).bind(input.priority.unwrap_or_else(|| "normal".into())).bind(required(input.client_fault, "client_fault")?).bind(input.observations).bind(input.estimate).bind(input.customer_approved).bind(input.agreed_estimate).bind(input.internal_notes).bind(input.customer_notes).fetch_optional(&pool).await?;
+    row.map(Json).ok_or(ApiError::NotFound)
+}
+
+async fn update_job_status(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+    Json(input): Json<StatusInput>,
+) -> Result<Json<RepairJob>, ApiError> {
+    validate_status(&input.status)?;
+    let mut tx = pool.begin().await?;
+    let job_id = parse_uuid(&id)?;
+    let row = sqlx::query_as::<_, RepairJob>("UPDATE repair_jobs SET status=$2, updated_at=NOW(), version=version+1 WHERE id=$1 RETURNING *").bind(job_id).bind(&input.status).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound)?;
+    sqlx::query(
+        "INSERT INTO repair_job_status_history (id, job_id, status, note) VALUES ($1,$2,$3,$4)",
+    )
+    .bind(Uuid::new_v4())
+    .bind(job_id)
+    .bind(&input.status)
+    .bind(input.note)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
+async fn list_job_history(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<RepairJobStatusHistory>>, ApiError> {
+    let rows = sqlx::query_as::<_, RepairJobStatusHistory>(
+        "SELECT * FROM repair_job_status_history WHERE job_id=$1 ORDER BY changed_at",
+    )
+    .bind(parse_uuid(&id)?)
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(rows))
+}
+
+fn validate_identifier(kind: &str, value: Option<&str>) -> Result<(), ApiError> {
+    if !["manufacturer_serial", "custom_id", "na"].contains(&kind) {
+        return Err(ApiError::InvalidInput(
+            "identifier_type must be manufacturer_serial, custom_id or na".into(),
+        ));
+    }
+    if kind == "na" && value.is_some() {
+        return Err(ApiError::InvalidInput(
+            "N/A assets must not have an identifier value".into(),
+        ));
+    }
+    if kind != "na" && value.map(str::trim).filter(|v| !v.is_empty()).is_none() {
+        return Err(ApiError::InvalidInput(
+            "an identifier value is required".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_status(status: &str) -> Result<(), ApiError> {
+    [
+        "draft",
+        "booked",
+        "received",
+        "diagnosing",
+        "awaiting_approval",
+        "awaiting_parts",
+        "repairing",
+        "testing",
+        "ready_for_collection",
+        "completed",
+        "collected",
+        "cancelled",
+    ]
+    .contains(&status)
+    .then_some(())
+    .ok_or_else(|| ApiError::InvalidInput("invalid job status".into()))
+}
+
+fn validate_job_input(input: &RepairJobInput) -> Result<(), ApiError> {
+    let priority = input.priority.as_deref().unwrap_or("normal");
+    ["low", "normal", "high", "urgent"]
+        .contains(&priority)
+        .then_some(())
+        .ok_or_else(|| ApiError::InvalidInput("invalid job priority".into()))?;
+    if input
+        .estimate
+        .is_some_and(|v| v < rust_decimal::Decimal::ZERO)
+        || input
+            .agreed_estimate
+            .is_some_and(|v| v < rust_decimal::Decimal::ZERO)
+    {
+        return Err(ApiError::InvalidInput(
+            "estimates cannot be negative".into(),
+        ));
+    }
+    Ok(())
 }
 
 fn required(value: String, field: &str) -> Result<String, ApiError> {

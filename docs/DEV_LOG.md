@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-28 — v0.6.0 — Repair intake and job cards
+
+- **Scope:** Implement the next job-card slice: customer-owned repair assets, unique job numbers, intake fields and workflow history.
+- **Files:** `apps/api/migrations/0003_repair_jobs.sql`, `apps/api/src/models.rs`, `apps/api/src/routes.rs`, `apps/frontend/src/lib/api.ts`, `apps/frontend/src/App.svelte`, version manifests, architecture/data-model/user documentation, `CHANGELOG.md`.
+- **Behaviour:** API mode can create/list job cards, record repair assets, validate serial/custom/N/A identifiers, update statuses and retrieve status history. The frontend adds Repair Jobs intake and an Advance action. Customer-owned assets do not affect sale stock.
+- **Data/migration impact:** Adds forward migration `0003_repair_jobs.sql`; it preserves existing catalogue, party and stock data. Existing browser-only records are not automatically imported.
+- **Verification:** Cargo formatting, clippy, tests, frontend type-check and build passed. Svelte reports existing legacy/deprecation warnings only. Live PostgreSQL migration and concurrent workflow tests remain untested.
+- **Assumptions:** This slice records the job foundation and does not yet implement labour, parts, approvals, quotes or invoices.
+- **Rollback:** Use a history-preserving Git revert and preserve database backups; roll forward with corrective migrations rather than dropping job history.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** To be filled after commit, tag, GitHub Release and Pages deployment verification.
+
 ## 2026-12-28 — v0.5.0 — Inventory ledger and reservations
 
 - **Scope:** Implement the next Phase 1 inventory slice from the requirements: auditable movements, derived availability and reservation lifecycle.

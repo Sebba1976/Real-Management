@@ -160,3 +160,86 @@ pub struct IssueInput {
     pub source_reference: Option<String>,
     pub idempotency_key: String,
 }
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct RepairAsset {
+    pub id: Uuid,
+    pub customer_party_id: Uuid,
+    pub product_id: Option<Uuid>,
+    pub description: String,
+    pub brand: Option<String>,
+    pub model: Option<String>,
+    pub identifier_type: String,
+    pub identifier_value: Option<String>,
+    pub intake_condition: Option<String>,
+    pub accessories: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RepairAssetInput {
+    pub customer_party_id: Uuid,
+    pub product_id: Option<Uuid>,
+    pub description: String,
+    pub brand: Option<String>,
+    pub model: Option<String>,
+    pub identifier_type: String,
+    pub identifier_value: Option<String>,
+    pub intake_condition: Option<String>,
+    pub accessories: Option<String>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct RepairJob {
+    pub id: Uuid,
+    pub job_number: String,
+    pub customer_party_id: Uuid,
+    pub repair_asset_id: Uuid,
+    pub intake_at: DateTime<Utc>,
+    pub promised_at: Option<DateTime<Utc>>,
+    pub technician_party_id: Option<Uuid>,
+    pub priority: String,
+    pub status: String,
+    pub client_fault: String,
+    pub observations: Option<String>,
+    pub estimate: Option<Decimal>,
+    pub customer_approved: Option<bool>,
+    pub agreed_estimate: Option<Decimal>,
+    pub internal_notes: Option<String>,
+    pub customer_notes: Option<String>,
+    pub version: i64,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RepairJobInput {
+    pub customer_party_id: Uuid,
+    pub repair_asset_id: Uuid,
+    pub promised_at: Option<DateTime<Utc>>,
+    pub technician_party_id: Option<Uuid>,
+    pub priority: Option<String>,
+    pub client_fault: String,
+    pub observations: Option<String>,
+    pub estimate: Option<Decimal>,
+    pub customer_approved: Option<bool>,
+    pub agreed_estimate: Option<Decimal>,
+    pub internal_notes: Option<String>,
+    pub customer_notes: Option<String>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct RepairJobStatusHistory {
+    pub id: Uuid,
+    pub job_id: Uuid,
+    pub status: String,
+    pub note: Option<String>,
+    pub changed_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct StatusInput {
+    pub status: String,
+    pub note: Option<String>,
+}
