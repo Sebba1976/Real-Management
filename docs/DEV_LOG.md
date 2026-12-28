@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-29 — v0.8.1 — Standalone save payload fix
+
+- **Scope:** Correct the installed app’s product save failure reported during standalone testing.
+- **Files:** `apps/frontend/src/lib/api.ts`, frontend/Tauri version manifests, `CHANGELOG.md`, `docs/DEV_LOG.md` and generated lockfiles.
+- **Behaviour:** Numeric selling prices and repair estimates are converted to decimal strings for the Rust SQLite commands. Tauri command failures now surface their backend message.
+- **Root cause:** The frontend sent JSON numbers while the local Rust command input intentionally used string fields for fixed-point SQLite storage; deserialisation failed before the insert.
+- **Data/migration impact:** No schema migration. Existing local SQLite records are preserved.
+- **Verification:** Record final check and installer results below after release publication.
+- **Rollback:** Use a history-preserving Git revert. Existing local databases remain compatible.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** To be filled after commit, tag, GitHub Release and Pages deployment verification.
+
 ## 2026-12-28 — v0.8.0 — Standalone SQLite authority and business identity
 
 - **Scope:** Make the Windows installer usable without a separately managed PostgreSQL/API service before adding more business features.

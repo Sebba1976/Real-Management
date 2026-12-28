@@ -15,19 +15,19 @@ export const apiConfigured = Boolean(baseUrl);
 export const standaloneConfigured = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 export const backendConfigured = apiConfigured || standaloneConfigured;
 async function request<T>(path: string, init?: RequestInit): Promise<T> { const response = await fetch(`${baseUrl}${path}`, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } }); if (!response.ok) throw new Error(`API request failed (${response.status})`); return await response.json() as T; }
-async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> { return await invoke<T>(name, args); }
+async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> { try { return await invoke<T>(name, args); } catch (error) { const message = typeof error === 'string' ? error : error instanceof Error ? error.message : JSON.stringify(error); throw new Error(message || `Tauri command ${name} failed`); } }
 function localOrApi<T>(name: string, path: string, args?: Record<string, unknown>, init?: RequestInit): Promise<T> { return standaloneConfigured ? command<T>(name, args) : request<T>(path, init); }
 
 export const api = {
   listProducts: () => localOrApi<Product[]>('local_list_products', '/api/v1/products'),
-  createProduct: (input: ProductInput) => localOrApi<Product>('local_create_product', '/api/v1/products', { input }, { method: 'POST', body: JSON.stringify(input) }),
-  updateProduct: (id: string, input: ProductInput) => localOrApi<Product>('local_update_product', `/api/v1/products/${id}`, { id, input }, { method: 'PUT', body: JSON.stringify(input) }),
+  createProduct: (input: ProductInput) => localOrApi<Product>('local_create_product', '/api/v1/products', { input: { ...input, selling_price: String(input.selling_price) } }, { method: 'POST', body: JSON.stringify(input) }),
+  updateProduct: (id: string, input: ProductInput) => localOrApi<Product>('local_update_product', `/api/v1/products/${id}`, { id, input: { ...input, selling_price: String(input.selling_price) } }, { method: 'PUT', body: JSON.stringify(input) }),
   archiveProduct: (id: string) => localOrApi<unknown>('local_archive_product', `/api/v1/products/${id}`, { id }, { method: 'DELETE' }),
   stockSummary: (id: string) => localOrApi<StockSummary>('local_stock_summary', `/api/v1/products/${id}/stock`, { id }),
   receiveStock: (id: string, quantity: number) => { const idempotencyKey = crypto.randomUUID(); return localOrApi<unknown>('local_receive_stock', `/api/v1/products/${id}/stock/receipts`, { id, input: { quantity: String(quantity), idempotency_key: idempotencyKey } }, { method: 'POST', body: JSON.stringify({ quantity, idempotency_key: idempotencyKey }) }); },
   listRepairJobs: () => localOrApi<RepairJob[]>('local_list_jobs', '/api/v1/repair-jobs'),
   createRepairAsset: (input: RepairAssetInput) => localOrApi<{ id: string }>('local_create_repair_asset', '/api/v1/repair-assets', { input }, { method: 'POST', body: JSON.stringify(input) }),
-  createRepairJob: (input: RepairJobInput) => localOrApi<RepairJob>('local_create_repair_job', '/api/v1/repair-jobs', { input }, { method: 'POST', body: JSON.stringify(input) }),
+  createRepairJob: (input: RepairJobInput) => localOrApi<RepairJob>('local_create_repair_job', '/api/v1/repair-jobs', { input: { ...input, estimate: input.estimate == null ? undefined : String(input.estimate) } }, { method: 'POST', body: JSON.stringify(input) }),
   updateJobStatus: (id: string, status: string) => localOrApi<RepairJob>('local_update_job_status', `/api/v1/repair-jobs/${id}/status`, { id, status }, { method: 'POST', body: JSON.stringify({ status }) }),
   listParties: () => localOrApi<Party[]>('local_list_parties', '/api/v1/parties'),
   createParty: (input: PartyInput) => localOrApi<Party>('local_create_party', '/api/v1/parties', { input }, { method: 'POST', body: JSON.stringify(input) }),

@@ -7,7 +7,7 @@ members = [
 exclude = ["apps/desktop-mobile/src-tauri"]
 
 [workspace.package]
-version = "0.8.0"
+version = "0.8.1"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/Sebba1976/Real-Management"

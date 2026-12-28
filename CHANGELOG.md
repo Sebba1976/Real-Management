@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.1] - 2026-12-29
+
+### Fixed
+
+- Fixed standalone product create and update commands by converting frontend numeric selling prices to the Rust SQLite decimal-string contract before invoking Tauri.
+- Normalised Tauri command failures into visible error messages instead of the generic save failure text.
+- Applied the same decimal conversion to repair-job estimates to prevent the equivalent standalone deserialisation failure.
+
+### Verification and release
+
+- Frontend type-check/build and Rust checks are required for this patch release.
+- Windows MSI and NSIS bundles are rebuilt from the verified release commit.
+
 ## [0.8.0] - 2026-12-28
 
 ### Added
