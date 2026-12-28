@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-28 — v0.5.0 — Inventory ledger and reservations
+
+- **Scope:** Implement the next Phase 1 inventory slice from the requirements: auditable movements, derived availability and reservation lifecycle.
+- **Files:** `apps/api/migrations/0002_inventory_ledger.sql`, `apps/api/src/models.rs`, `apps/api/src/routes.rs`, `apps/frontend/src/lib/api.ts`, `apps/frontend/src/App.svelte`, version manifests, architecture/data-model/user documentation, `CHANGELOG.md`.
+- **Behaviour:** API mode can receive stock, calculate on-hand/reserved/available quantities, reserve available stock, release unused reservations and issue stock. Retried receipts/issues with the same idempotency key do not duplicate movement rows. The UI loads on-hand stock and exposes Receive.
+- **Data/migration impact:** Adds forward migration `0002_inventory_ledger.sql`; it does not rewrite or delete existing product/party data. Existing browser-local quantities are not automatically imported into the ledger.
+- **Verification:** Cargo formatting, clippy, tests, frontend type-check and build passed. Live PostgreSQL migration and concurrent transaction tests remain untested because Docker/`psql` are unavailable.
+- **Assumptions:** This slice supports bulk quantities and records a location label. Serialised units, stocktakes, multi-location transfers and job-linked reservations are intentionally staged for later slices.
+- **Rollback:** Preserve database backups and use a history-preserving Git revert; do not drop the ledger tables in production. Roll forward with corrective migrations.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** To be filled after commit, tag, GitHub Release and Pages deployment verification.
+
 ## 2026-12-28 — v0.4.0 — PostgreSQL catalogue and contacts persistence
 
 - **Scope:** Replace the add-only browser workflow with a first backend persistence slice for catalogue products and shared customer/supplier parties.

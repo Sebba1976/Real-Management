@@ -24,5 +24,5 @@ Migration `apps/api/migrations/0001_foundation.sql` creates the first production
 6. Issued invoice numbers are allocated atomically per business/series and are never reused.
 7. Issued document totals and tax resolutions are immutable; corrections use credit/cancellation workflows.
 
-The current migration includes UUID primary keys, archive timestamps, optimistic record versions, UTC timestamps, fixed-point numeric money fields, foreign keys, uniqueness checks and lookup indexes. Stock movements, jobs, purchasing receipts and invoices require later forward migrations and transactional regression tests.
+The migrations include UUID primary keys, archive timestamps, optimistic record versions, UTC timestamps, fixed-point numeric money fields, foreign keys, uniqueness checks and lookup indexes. `0002_inventory_ledger.sql` adds immutable movement entries and reservation rows; available stock is derived rather than independently edited. Stock movements are idempotent for receipt/issue retries and reservation operations are concurrency-checked. Jobs, purchasing receipts and invoices require later forward migrations and transactional regression tests.
 

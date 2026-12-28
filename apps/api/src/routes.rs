@@ -1,13 +1,17 @@
 use axum::{
     extract::{Path, State},
-    routing::get,
+    routing::{get, post},
     Json, Router,
 };
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
-    models::{Party, PartyInput, Product, ProductInput, ProductSupplier, ProductSupplierInput},
+    models::{
+        IssueInput, Party, PartyInput, Product, ProductInput, ProductSupplier,
+        ProductSupplierInput, ReceiptInput, ReservationInput, StockMovement, StockReservation,
+        StockSummary,
+    },
     parse_uuid, ApiError, AppState,
 };
 
@@ -22,6 +26,17 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/api/v1/products/{id}/suppliers",
             get(list_product_suppliers).post(add_product_supplier),
+        )
+        .route("/api/v1/products/{id}/stock", get(stock_summary))
+        .route("/api/v1/products/{id}/stock/receipts", post(receive_stock))
+        .route(
+            "/api/v1/products/{id}/stock/reservations",
+            get(list_reservations).post(reserve_stock),
+        )
+        .route("/api/v1/products/{id}/stock/issues", post(issue_stock))
+        .route(
+            "/api/v1/stock/reservations/{reservation_id}/release",
+            post(release_reservation),
         )
         .route("/api/v1/parties", get(list_parties).post(create_party))
         .route(
@@ -172,6 +187,132 @@ async fn add_product_supplier(
         .bind(input.currency.unwrap_or_else(|| "AUD".into()).to_uppercase()).bind(input.preferred.unwrap_or(false))
         .bind(input.pack_size.unwrap_or_default()).bind(input.minimum_order_quantity.unwrap_or_default()).bind(input.lead_time_days)
         .fetch_one(&pool).await?;
+    Ok(Json(row))
+}
+
+async fn stock_summary(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<StockSummary>, ApiError> {
+    let product_id = parse_uuid(&id)?;
+    let summary = sqlx::query_as::<_, StockSummary>("SELECT $1::uuid AS product_id, COALESCE((SELECT SUM(quantity) FROM stock_movements WHERE product_id=$1), 0) AS on_hand, COALESCE((SELECT SUM(quantity) FROM stock_reservations WHERE product_id=$1 AND status='active'), 0) AS reserved, COALESCE((SELECT SUM(quantity) FROM stock_movements WHERE product_id=$1), 0) - COALESCE((SELECT SUM(quantity) FROM stock_reservations WHERE product_id=$1 AND status='active'), 0) AS available")
+        .bind(product_id).fetch_one(&pool).await?;
+    Ok(Json(summary))
+}
+
+async fn receive_stock(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+    Json(input): Json<ReceiptInput>,
+) -> Result<Json<StockMovement>, ApiError> {
+    if input.quantity <= rust_decimal::Decimal::ZERO {
+        return Err(ApiError::InvalidInput(
+            "quantity must be greater than zero".into(),
+        ));
+    }
+    let product_id = parse_uuid(&id)?;
+    let row = sqlx::query_as::<_, StockMovement>("INSERT INTO stock_movements (id, product_id, movement_type, quantity, location, unit_cost, source_reference, idempotency_key) VALUES ($1,$2,'receipt',$3,$4,$5,$6,$7) ON CONFLICT (idempotency_key) DO UPDATE SET id=stock_movements.id RETURNING *")
+        .bind(Uuid::new_v4()).bind(product_id).bind(input.quantity).bind(input.location.unwrap_or_else(|| "Unassigned".into())).bind(input.unit_cost).bind(input.source_reference).bind(input.idempotency_key)
+        .fetch_one(&pool).await?;
+    Ok(Json(row))
+}
+
+async fn reserve_stock(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+    Json(input): Json<ReservationInput>,
+) -> Result<Json<StockReservation>, ApiError> {
+    if input.quantity <= rust_decimal::Decimal::ZERO {
+        return Err(ApiError::InvalidInput(
+            "quantity must be greater than zero".into(),
+        ));
+    }
+    let product_id = parse_uuid(&id)?;
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(product_id)
+        .execute(&mut *tx)
+        .await?;
+    let available: rust_decimal::Decimal = sqlx::query_scalar("SELECT COALESCE((SELECT SUM(quantity) FROM stock_movements WHERE product_id=$1),0) - COALESCE((SELECT SUM(quantity) FROM stock_reservations WHERE product_id=$1 AND status='active'),0)").bind(product_id).fetch_one(&mut *tx).await?;
+    if available < input.quantity {
+        return Err(ApiError::InvalidInput(
+            "insufficient available stock".into(),
+        ));
+    }
+    let row = sqlx::query_as::<_, StockReservation>("INSERT INTO stock_reservations (id, product_id, quantity, location, purpose, source_reference) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *")
+        .bind(Uuid::new_v4()).bind(product_id).bind(input.quantity).bind(input.location.unwrap_or_else(|| "Unassigned".into())).bind(required(input.purpose, "purpose")?).bind(input.source_reference).fetch_one(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
+async fn list_reservations(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<StockReservation>>, ApiError> {
+    let rows = sqlx::query_as::<_, StockReservation>(
+        "SELECT * FROM stock_reservations WHERE product_id=$1 ORDER BY created_at DESC",
+    )
+    .bind(parse_uuid(&id)?)
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(rows))
+}
+
+async fn release_reservation(
+    Path(reservation_id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<StockReservation>, ApiError> {
+    let row = sqlx::query_as::<_, StockReservation>("UPDATE stock_reservations SET status='released', updated_at=NOW() WHERE id=$1 AND status='active' RETURNING *").bind(parse_uuid(&reservation_id)?).fetch_optional(&pool).await?;
+    row.map(Json).ok_or(ApiError::NotFound)
+}
+
+async fn issue_stock(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+    Json(input): Json<IssueInput>,
+) -> Result<Json<StockMovement>, ApiError> {
+    if input.quantity <= rust_decimal::Decimal::ZERO {
+        return Err(ApiError::InvalidInput(
+            "quantity must be greater than zero".into(),
+        ));
+    }
+    let product_id = parse_uuid(&id)?;
+    if let Some(existing) =
+        sqlx::query_as::<_, StockMovement>("SELECT * FROM stock_movements WHERE idempotency_key=$1")
+            .bind(&input.idempotency_key)
+            .fetch_optional(&pool)
+            .await?
+    {
+        return Ok(Json(existing));
+    }
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(product_id)
+        .execute(&mut *tx)
+        .await?;
+    let available: rust_decimal::Decimal = sqlx::query_scalar("SELECT COALESCE((SELECT SUM(quantity) FROM stock_movements WHERE product_id=$1),0) - COALESCE((SELECT SUM(quantity) FROM stock_reservations WHERE product_id=$1 AND status='active'),0)").bind(product_id).fetch_one(&mut *tx).await?;
+    if input.reservation_id.is_none() && available < input.quantity {
+        return Err(ApiError::InvalidInput(
+            "insufficient available stock".into(),
+        ));
+    }
+    if let Some(reservation_id) = input.reservation_id {
+        let reservation_quantity: rust_decimal::Decimal = sqlx::query_scalar("SELECT quantity FROM stock_reservations WHERE id=$1 AND product_id=$2 AND status='active'").bind(reservation_id).bind(product_id).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound)?;
+        if reservation_quantity < input.quantity {
+            return Err(ApiError::InvalidInput(
+                "issue exceeds active reservation".into(),
+            ));
+        }
+        sqlx::query(
+            "UPDATE stock_reservations SET status='fulfilled', updated_at=NOW() WHERE id=$1",
+        )
+        .bind(reservation_id)
+        .execute(&mut *tx)
+        .await?;
+    }
+    let row = sqlx::query_as::<_, StockMovement>("INSERT INTO stock_movements (id, product_id, movement_type, quantity, location, source_reference, idempotency_key) VALUES ($1,$2,'issue',$3 * -1,$4,$5,$6) ON CONFLICT (idempotency_key) DO UPDATE SET id=stock_movements.id RETURNING *")
+        .bind(Uuid::new_v4()).bind(product_id).bind(input.quantity).bind(input.location.unwrap_or_else(|| "Unassigned".into())).bind(input.source_reference).bind(input.idempotency_key).fetch_one(&mut *tx).await?;
+    tx.commit().await?;
     Ok(Json(row))
 }
 

@@ -15,11 +15,15 @@ Real Management uses a shared web UI and a Rust domain/backend rather than separ
 
 The authoritative online store will be PostgreSQL. Native local-only mode will use SQLite, while browser caches will use IndexedDB. Clients will never receive database credentials. Online writes will be validated and authorised server-side.
 
-## Persistence slice (v0.4.0)
+## Persistence slice (v0.5.0)
 
 The API exposes `/health`, `/api/v1/products`, `/api/v1/products/{id}`, `/api/v1/products/{id}/suppliers`, `/api/v1/parties` and `/api/v1/parties/{id}`. Product and party updates increment a record version; archive operations preserve rows rather than deleting linked history. Money is represented by PostgreSQL `NUMERIC` and `rust_decimal` in Rust. The local development API is intentionally unauthenticated and must not be exposed publicly until identity, roles and HTTPS are added.
 
-This release establishes catalogue and contacts only. Sections 4.2–4.7 remain staged work: later slices will add the stock ledger, repair assets/jobs, purchase receipts, invoice/tax/payment transactions, attachments/barcodes and sync conflict handling.
+The v0.4.0 release established catalogue and contacts; v0.5.0 adds the first inventory ledger. Sections 4.3–4.7 remain staged work: later slices will add repair assets/jobs, purchase receipts, invoice/tax/payment transactions, attachments/barcodes and sync conflict handling.
+
+## Inventory ledger slice
+
+Migration `0002_inventory_ledger.sql` adds immutable stock movement rows and active/released/fulfilled reservations. Receipts add positive quantities; issues add negative quantities; available stock is calculated as movement total minus active reservations. Reservation and issue operations take a PostgreSQL advisory transaction lock per product, reject insufficient availability and use idempotency keys for retried receipts/issues. This slice supports bulk quantities only; serialised units, locations beyond a recorded label and stocktake workflows follow in later inventory work.
 
 ## Cross-cutting rules
 

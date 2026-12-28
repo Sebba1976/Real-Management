@@ -22,6 +22,7 @@ export interface Party {
 
 export interface ProductInput { name: string; sku: string; brand?: string; category?: string; selling_price: number; }
 export interface PartyInput { display_name: string; email?: string; phone?: string; roles: string[]; }
+export interface StockSummary { product_id: string; on_hand: number | string; reserved: number | string; available: number | string; }
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 export const apiConfigured = Boolean(baseUrl);
@@ -40,6 +41,8 @@ export const api = {
   createProduct: (input: ProductInput) => request<Product>('/api/v1/products', { method: 'POST', body: JSON.stringify(input) }),
   updateProduct: (id: string, input: ProductInput) => request<Product>(`/api/v1/products/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
   archiveProduct: (id: string) => request<{ archived: boolean }>(`/api/v1/products/${id}`, { method: 'DELETE' }),
+  stockSummary: (id: string) => request<StockSummary>(`/api/v1/products/${id}/stock`),
+  receiveStock: (id: string, quantity: number) => request<unknown>(`/api/v1/products/${id}/stock/receipts`, { method: 'POST', body: JSON.stringify({ quantity, idempotency_key: crypto.randomUUID() }) }),
   listParties: () => request<Party[]>('/api/v1/parties'),
   createParty: (input: PartyInput) => request<Party>('/api/v1/parties', { method: 'POST', body: JSON.stringify(input) }),
   updateParty: (id: string, input: PartyInput) => request<Party>(`/api/v1/parties/${id}`, { method: 'PUT', body: JSON.stringify(input) }),

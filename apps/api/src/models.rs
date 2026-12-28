@@ -100,3 +100,63 @@ pub struct ProductSupplierInput {
     pub minimum_order_quantity: Option<Decimal>,
     pub lead_time_days: Option<i32>,
 }
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct StockMovement {
+    pub id: Uuid,
+    pub product_id: Uuid,
+    pub movement_type: String,
+    pub quantity: Decimal,
+    pub location: String,
+    pub unit_cost: Option<Decimal>,
+    pub source_reference: Option<String>,
+    pub idempotency_key: String,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct StockReservation {
+    pub id: Uuid,
+    pub product_id: Uuid,
+    pub quantity: Decimal,
+    pub location: String,
+    pub purpose: String,
+    pub status: String,
+    pub source_reference: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct StockSummary {
+    pub product_id: Uuid,
+    pub on_hand: Decimal,
+    pub reserved: Decimal,
+    pub available: Decimal,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ReceiptInput {
+    pub quantity: Decimal,
+    pub location: Option<String>,
+    pub unit_cost: Option<Decimal>,
+    pub source_reference: Option<String>,
+    pub idempotency_key: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ReservationInput {
+    pub quantity: Decimal,
+    pub location: Option<String>,
+    pub purpose: String,
+    pub source_reference: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct IssueInput {
+    pub quantity: Decimal,
+    pub reservation_id: Option<Uuid>,
+    pub location: Option<String>,
+    pub source_reference: Option<String>,
+    pub idempotency_key: String,
+}

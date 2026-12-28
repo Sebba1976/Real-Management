@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0] - 2026-12-28
+
+### Added
+
+- Added the PostgreSQL stock movement ledger and reservation tables.
+- Added receipt, reservation, release, issue and stock-summary API operations with fixed-point quantities, availability checks, advisory-lock concurrency control and idempotent receipt/issue retries.
+- Added a frontend Receive action and API-backed on-hand quantity loading.
+
+### Verification and release
+
+- Rust formatting, clippy, tests, frontend type-check and production build passed.
+- Live PostgreSQL migration/API smoke testing remains untested because Docker and `psql` are unavailable in this environment.
+- Serialised units, stocktakes, jobs, purchasing, invoicing, authentication and deployment of the API remain later slices.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added
