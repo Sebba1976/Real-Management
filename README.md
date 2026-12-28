@@ -18,7 +18,7 @@ The first usable slice establishes the repository boundaries and a browser-rende
 - Stable Rust toolchain (for the workspace and future API/Tauri crates).
 - Node.js 20+ and npm for the frontend.
 - PostgreSQL 16+ for the API, or Docker Desktop to run `infra/docker-compose.yml`.
-- Tauri 2 prerequisites will be documented when the native wrapper is introduced.
+- Windows desktop packaging requires WebView2, Microsoft C++ Build Tools, the MSVC Rust target and the Tauri CLI dependencies in `apps/desktop-mobile`.
 
 ## Checks
 
@@ -34,7 +34,14 @@ npm run build
 # In another terminal, after PostgreSQL is running:
 $env:DATABASE_URL = "postgres://real_management:real_management@127.0.0.1:5432/real_management"
 cargo run -p real-management-api
+
+# Build the Windows installer from the repository root:
+cd ../desktop-mobile
+npm ci
+npm run build
 ```
+
+The installer packages the shared frontend and local browser fallback. API-backed inventory and repair jobs still require the API service and PostgreSQL; they are not embedded in the installer until the SQLite local-authority slice is verified.
 
 The authoritative architecture, data-model boundaries and current verification state are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) and [`docs/DEV_LOG.md`](docs/DEV_LOG.md).
 

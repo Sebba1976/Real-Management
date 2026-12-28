@@ -11,7 +11,7 @@ Real Management uses a shared web UI and a Rust domain/backend rather than separ
 | `apps/api` | Versioned Axum/Tokio JSON API and PostgreSQL migrations | Product/party persistence slice |
 | `crates/persistence` | SQLx adapters for PostgreSQL authority and SQLite local mode | Planned |
 | `crates/sync` | Outbox, cursors, acknowledgements and conflict workflows | Planned |
-| `apps/desktop-mobile` | Tauri 2 Windows/Android wrapper and platform adapters | Planned |
+| `apps/desktop-mobile` | Tauri 2 Windows/Android wrapper and platform adapters | Desktop shell added; platform builds pending |
 
 The authoritative online store will be PostgreSQL. Native local-only mode will use SQLite, while browser caches will use IndexedDB. Clients will never receive database credentials. Online writes will be validated and authorised server-side.
 
@@ -41,4 +41,8 @@ Migration `0003_repair_jobs.sql` adds customer-owned repair assets, unique seque
 ## Platform proof plan
 
 The frontend shell is designed to render in a browser and is suitable for Tauri packaging. Windows and Android Tauri builds are not claimed as verified in this release because the native wrapper and platform toolchains have not yet been added. Before Phase 1 is closed, add the wrapper, run a Windows smoke build, and document Android SDK/NDK and plugin capability checks for printing, camera and secure storage.
+
+## Installable application boundary
+
+`apps/desktop-mobile` is the Tauri 2 shell for the shared frontend and produces Windows MSI and NSIS targets. It is deliberately separate from the API process. The current installer can test the browser-local catalogue/contact fallback; API-backed inventory and repair jobs still require PostgreSQL and the Rust API. The next infrastructure slice is SQLite local authority so the installer can run the full tested workflow without a separately managed database.
 

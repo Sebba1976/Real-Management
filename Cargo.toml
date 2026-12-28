@@ -4,9 +4,10 @@ members = [
     "crates/domain",
     "apps/api",
 ]
+exclude = ["apps/desktop-mobile/src-tauri"]
 
 [workspace.package]
-version = "0.6.0"
+version = "0.7.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/Sebba1976/Real-Management"

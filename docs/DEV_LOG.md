@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-28 — v0.7.0 — Windows installable application shell
+
+- **Scope:** Package the shared frontend as a Tauri 2 Windows application so the current workflows can be tested outside a browser tab.
+- **Files:** `apps/desktop-mobile/`, `Cargo.toml`, version manifests, `README.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md`.
+- **Behaviour:** The app builds MSI and NSIS installers using the shared Vite frontend and includes generated application icons. The API remains a separately managed Rust/PostgreSQL service.
+- **Data/migration impact:** None. The installer uses the existing browser-local fallback; no database is bundled or changed.
+- **Verification:** Local Tauri build produced both Windows installers successfully. API-backed workflows, installer execution smoke test and Android build remain untested here.
+- **Assumptions:** SQLite local authority is required before the installer can provide a fully standalone offline workflow.
+- **Rollback:** Use a history-preserving Git revert; uninstall the test package through Windows Apps if required. No data rollback is required.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** To be filled after commit, tag, GitHub Release and Pages deployment verification.
+
 ## 2026-12-28 — v0.6.0 — Repair intake and job cards
 
 - **Scope:** Implement the next job-card slice: customer-owned repair assets, unique job numbers, intake fields and workflow history.
@@ -11,6 +23,14 @@
 - **Rollback:** Use a history-preserving Git revert and preserve database backups; roll forward with corrective migrations rather than dropping job history.
 - **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
 - **Release:** To be filled after commit, tag, GitHub Release and Pages deployment verification.
+
+## Installable application preparation — v0.6.0 follow-up
+
+- **Scope:** Add the Tauri 2 installable shell before expanding business functionality further.
+- **Files:** `apps/desktop-mobile/`, `README.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md`.
+- **Behaviour:** Windows MSI/NSIS packaging commands are configured around the shared frontend. The shell preserves the local browser fallback and does not claim to bundle PostgreSQL or the API.
+- **Verification:** Tauri source configuration added; local installer build remains pending until the Tauri CLI and Windows WebView2/C++ prerequisites are installed and available.
+- **Assumption:** The next required infrastructure slice is SQLite local authority so installed desktop testing does not depend on a separate PostgreSQL service.
 
 ## 2026-12-28 — v0.5.0 — Inventory ledger and reservations
 

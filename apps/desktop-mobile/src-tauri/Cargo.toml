@@ -1,0 +1,22 @@
+[package]
+name = "real-management-desktop"
+version = "0.7.0"
+description = "Real Management Windows and Android application shell"
+authors = ["Real Management"]
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/Sebba1976/Real-Management"
+
+[lib]
+name = "real_management_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+default = ["custom-protocol"]

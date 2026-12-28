@@ -1,6 +1,8 @@
 /target/
 /apps/frontend/node_modules/
 /apps/frontend/dist/
+/apps/desktop-mobile/node_modules/
+/apps/desktop-mobile/src-tauri/target/
 .env
 .env.*
 !.env.example

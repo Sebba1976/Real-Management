@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.0] - 2026-12-28
+
+### Added
+
+- Added a Tauri 2 installable desktop shell for the shared frontend.
+- Added Windows MSI and NSIS bundle targets, application icon assets and desktop build scripts.
+- Added packaging prerequisites and clear separation between the installed frontend shell and the PostgreSQL API service.
+
+### Verification and release
+
+- Built `Real Management_0.7.0_x64_en-US.msi` and `Real Management_0.7.0_x64-setup.exe` locally.
+- Rust workspace checks and frontend checks/build remain passing; Svelte reports existing deprecation warnings only.
+- The installer does not bundle PostgreSQL or the API; full API-backed testing still requires the documented service setup.
+
 ## [0.6.0] - 2026-12-28
 
 ### Added
@@ -13,6 +27,11 @@
 - Rust formatting, clippy, tests, frontend type-check and production build passed.
 - Live PostgreSQL migration/API smoke testing remains untested because Docker and `psql` are unavailable in this environment.
 - Parts, labour, approvals, purchasing and invoicing remain later linked slices.
+
+### Installable application preparation
+
+- Added a Tauri 2 Windows/Android application shell under `apps/desktop-mobile` with MSI and NSIS bundle targets.
+- Added desktop setup/build configuration; the full API-backed workflow remains dependent on PostgreSQL until SQLite local authority is implemented.
 
 ## [0.5.0] - 2026-12-28
 
