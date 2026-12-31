@@ -296,3 +296,12 @@ pub struct PurchaseOrderLineInput {
     pub unit_cost: Decimal,
     pub tax_rate: Option<Decimal>,
 }
+
+#[derive(Debug, Deserialize)]
+pub struct PurchaseReceiptInput {
+    pub line_id: Uuid,
+    pub quantity: Decimal,
+    pub location: Option<String>,
+    pub unit_cost: Option<Decimal>,
+    pub idempotency_key: String,
+}

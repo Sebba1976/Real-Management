@@ -33,6 +33,8 @@ Migration `0003_repair_jobs.sql` adds customer-owned repair assets, unique seque
 
 Migrations `0004_purchasing.sql` and local `0002_purchasing.sql` add purchase orders and order lines. An order references a supplier and receives a separate `PO-######` human-readable number. Lines retain catalogue product, quantity, unit cost, tax rate and received quantity as fixed-point values. Creating an order records an ordered commitment only; it does not create physical stock or reservations. Goods receipt, partial fulfilment and job/customer allocation remain the next purchasing slices.
 
+Goods receipt now accepts an order line and quantity, checks the remaining ordered quantity, records a receipt movement with location/cost/source reference and advances the line and order status in one transaction. Repeated requests with the same idempotency key return the existing order without duplicating stock. Job/customer allocation and returns remain later purchasing slices.
+
 ## Cross-cutting rules
 
 - UUIDs identify records; human-readable document numbers are separate values.

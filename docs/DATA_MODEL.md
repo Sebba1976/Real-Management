@@ -8,7 +8,7 @@ The installed Tauri application uses the embedded migration at `apps/desktop-mob
 
 `business_settings` is the initial configurable business identity boundary. It stores business/legal/trading names, ABN, contact details, address, currency, timezone and default tax settings. These values are workspace configuration and are not historical invoice snapshots; invoicing will snapshot resolved values when that slice is implemented.
 
-The purchasing foundation adds `purchase_orders` and `purchase_order_lines` in both authorities. Orders reference a supplier party; lines reference catalogue products and store quantity, unit cost, tax rate and received quantity as fixed-point decimals. Order numbers are separate from UUIDs and are never derived from product SKUs. Receipt transactions will advance `received_quantity` and create stock movements in a later migration.
+The purchasing foundation adds `purchase_orders` and `purchase_order_lines` in both authorities. Orders reference a supplier party; lines reference catalogue products and store quantity, unit cost, tax rate and received quantity as fixed-point decimals. Order numbers are separate from UUIDs and are never derived from product SKUs. Receipt transactions advance `received_quantity` and create stock movements atomically. The local authority stores receipt location, unit cost and source reference in the forward `0003_purchase_receipts.sql` migration.
 
 ## Initial entity groups
 

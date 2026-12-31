@@ -36,7 +36,8 @@ pub fn run() {
             local::local_save_business_settings,
             local::local_list_purchase_orders,
             local::local_get_purchase_order,
-            local::local_create_purchase_order
+            local::local_create_purchase_order,
+            local::local_receive_purchase_order
         ])
         .run(tauri::generate_context!())
         .expect("error while running Real Management");

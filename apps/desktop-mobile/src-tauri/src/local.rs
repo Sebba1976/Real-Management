@@ -159,6 +159,14 @@ pub struct PurchaseOrderLineInput {
     pub unit_cost: String,
     pub tax_rate: Option<String>,
 }
+#[derive(Debug, Deserialize)]
+pub struct PurchaseReceiptInput {
+    pub line_id: String,
+    pub quantity: String,
+    pub location: Option<String>,
+    pub unit_cost: Option<String>,
+    pub idempotency_key: String,
+}
 
 pub async fn create_pool(path: std::path::PathBuf) -> Result<LocalDb, sqlx::Error> {
     let url = format!(
@@ -472,6 +480,93 @@ pub async fn local_create_purchase_order(
     for line in input.lines {
         sqlx::query("INSERT INTO purchase_order_lines (id,purchase_order_id,product_id,description,supplier_item_number,quantity,unit_cost,tax_rate,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(new_id()).bind(&id).bind(line.product_id).bind(line.description.trim()).bind(line.supplier_item_number).bind(line.quantity).bind(line.unit_cost).bind(line.tax_rate.unwrap_or_else(||"0".into())).bind(&t).execute(&mut *tx).await.map_err(|e|e.to_string())?;
     }
+    tx.commit().await.map_err(|e| e.to_string())?;
+    local_get_purchase_order(db, id).await
+}
+
+#[tauri::command]
+pub async fn local_receive_purchase_order(
+    db: State<'_, LocalDb>,
+    id: String,
+    input: PurchaseReceiptInput,
+) -> Result<PurchaseOrderDetail, String> {
+    let quantity: Decimal = input
+        .quantity
+        .parse()
+        .map_err(|_| "received quantity must be decimal".to_string())?;
+    if quantity <= Decimal::ZERO {
+        return Err("received quantity must be greater than zero".into());
+    }
+    if let Some(source_reference) = sqlx::query_scalar::<_, Option<String>>(
+        "SELECT source_reference FROM stock_movements WHERE idempotency_key=?",
+    )
+    .bind(&input.idempotency_key)
+    .fetch_optional(&db.0)
+    .await
+    .map_err(|e| e.to_string())?
+    {
+        let existing_id: String =
+            sqlx::query_scalar("SELECT id FROM purchase_orders WHERE order_number=?")
+                .bind(source_reference.ok_or_else(|| {
+                    "idempotency key already belongs to another stock receipt".to_string()
+                })?)
+                .fetch_one(&db.0)
+                .await
+                .map_err(|e| e.to_string())?;
+        return local_get_purchase_order(db, existing_id).await;
+    }
+    let mut tx = db.0.begin().await.map_err(|e| e.to_string())?;
+    let order: PurchaseOrder = sqlx::query_as("SELECT id,order_number,supplier_party_id,order_date,status,currency,notes,version,created_at,updated_at FROM purchase_orders WHERE id=?").bind(&id).fetch_optional(&mut *tx).await.map_err(|e| e.to_string())?.ok_or_else(|| "purchase order not found".to_string())?;
+    if order.status == "cancelled" {
+        return Err("cancelled purchase orders cannot be received".into());
+    }
+    let line: PurchaseOrderLine = sqlx::query_as("SELECT id,purchase_order_id,product_id,description,supplier_item_number,quantity,unit_cost,tax_rate,received_quantity,created_at FROM purchase_order_lines WHERE id=? AND purchase_order_id=?").bind(&input.line_id).bind(&id).fetch_optional(&mut *tx).await.map_err(|e| e.to_string())?.ok_or_else(|| "purchase order line not found".to_string())?;
+    let ordered: Decimal = line
+        .quantity
+        .parse()
+        .map_err(|_| "stored line quantity is invalid".to_string())?;
+    let received: Decimal = line
+        .received_quantity
+        .parse()
+        .map_err(|_| "stored received quantity is invalid".to_string())?;
+    if quantity > ordered - received {
+        return Err("received quantity exceeds the remaining ordered quantity".into());
+    }
+    let unit_cost = input
+        .unit_cost
+        .as_deref()
+        .unwrap_or(&line.unit_cost)
+        .parse::<Decimal>()
+        .map_err(|_| "unit cost must be decimal".to_string())?;
+    if unit_cost < Decimal::ZERO {
+        return Err("unit cost cannot be negative".into());
+    }
+    sqlx::query("INSERT INTO stock_movements (id,product_id,movement_type,quantity,idempotency_key,created_at,location,unit_cost,source_reference) VALUES (?,?,?,?,?,?,?,?,?)").bind(new_id()).bind(&line.product_id).bind("receipt").bind(quantity.normalize().to_string()).bind(&input.idempotency_key).bind(now()).bind(input.location.unwrap_or_else(|| "Unassigned".into())).bind(unit_cost.normalize().to_string()).bind(&order.order_number).execute(&mut *tx).await.map_err(|e| e.to_string())?;
+    let new_received = (received + quantity).normalize().to_string();
+    sqlx::query("UPDATE purchase_order_lines SET received_quantity=? WHERE id=?")
+        .bind(new_received)
+        .bind(&input.line_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?;
+    let unreceived: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM purchase_order_lines WHERE purchase_order_id=? AND CAST(received_quantity AS NUMERIC) < CAST(quantity AS NUMERIC)").bind(&id).fetch_one(&mut *tx).await.map_err(|e| e.to_string())?;
+    let received_lines: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM purchase_order_lines WHERE purchase_order_id=? AND CAST(received_quantity AS NUMERIC) > 0").bind(&id).fetch_one(&mut *tx).await.map_err(|e| e.to_string())?;
+    let status = if unreceived > 0 {
+        if received_lines > 0 {
+            "partially_received"
+        } else {
+            order.status.as_str()
+        }
+    } else {
+        "received"
+    };
+    sqlx::query("UPDATE purchase_orders SET status=?,updated_at=?,version=version+1 WHERE id=?")
+        .bind(status)
+        .bind(now())
+        .bind(&id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?;
     tx.commit().await.map_err(|e| e.to_string())?;
     local_get_purchase_order(db, id).await
 }

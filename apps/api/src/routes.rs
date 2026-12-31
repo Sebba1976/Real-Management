@@ -10,9 +10,9 @@ use crate::{
     models::{
         IssueInput, Party, PartyInput, Product, ProductInput, ProductSupplier,
         ProductSupplierInput, PurchaseOrder, PurchaseOrderDetail, PurchaseOrderInput,
-        PurchaseOrderLine, ReceiptInput, RepairAsset, RepairAssetInput, RepairJob, RepairJobInput,
-        RepairJobStatusHistory, ReservationInput, StatusInput, StockMovement, StockReservation,
-        StockSummary,
+        PurchaseOrderLine, PurchaseReceiptInput, ReceiptInput, RepairAsset, RepairAssetInput,
+        RepairJob, RepairJobInput, RepairJobStatusHistory, ReservationInput, StatusInput,
+        StockMovement, StockReservation, StockSummary,
     },
     parse_uuid, ApiError, AppState,
 };
@@ -64,6 +64,10 @@ pub fn router(state: AppState) -> Router {
             get(list_purchase_orders).post(create_purchase_order),
         )
         .route("/api/v1/purchase-orders/{id}", get(get_purchase_order))
+        .route(
+            "/api/v1/purchase-orders/{id}/receive",
+            post(receive_purchase_order),
+        )
         .with_state(state)
 }
 
@@ -525,6 +529,125 @@ async fn create_purchase_order(
         "SELECT * FROM purchase_order_lines WHERE purchase_order_id=$1 ORDER BY created_at",
     )
     .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(PurchaseOrderDetail { order, lines }))
+}
+
+async fn receive_purchase_order(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+    Json(input): Json<PurchaseReceiptInput>,
+) -> Result<Json<PurchaseOrderDetail>, ApiError> {
+    if input.quantity <= rust_decimal::Decimal::ZERO {
+        return Err(ApiError::InvalidInput(
+            "received quantity must be greater than zero".into(),
+        ));
+    }
+    let order_id = parse_uuid(&id)?;
+    if let Some(source_reference) = sqlx::query_scalar::<_, Option<String>>(
+        "SELECT source_reference FROM stock_movements WHERE idempotency_key=$1",
+    )
+    .bind(&input.idempotency_key)
+    .fetch_optional(&pool)
+    .await?
+    {
+        let order_number = source_reference.ok_or_else(|| {
+            ApiError::InvalidInput(
+                "idempotency key already belongs to another stock receipt".into(),
+            )
+        })?;
+        let existing_order_id: Uuid =
+            sqlx::query_scalar("SELECT id FROM purchase_orders WHERE order_number=$1")
+                .bind(order_number)
+                .fetch_one(&pool)
+                .await?;
+        return get_purchase_order(Path(existing_order_id.to_string()), State(pool)).await;
+    }
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(input.line_id)
+        .execute(&mut *tx)
+        .await?;
+    let order =
+        sqlx::query_as::<_, PurchaseOrder>("SELECT * FROM purchase_orders WHERE id=$1 FOR UPDATE")
+            .bind(order_id)
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or(ApiError::NotFound)?;
+    if order.status == "cancelled" {
+        return Err(ApiError::InvalidInput(
+            "cancelled purchase orders cannot be received".into(),
+        ));
+    }
+    let line = sqlx::query_as::<_, PurchaseOrderLine>(
+        "SELECT * FROM purchase_order_lines WHERE id=$1 AND purchase_order_id=$2 FOR UPDATE",
+    )
+    .bind(input.line_id)
+    .bind(order_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    let remaining = line.quantity - line.received_quantity;
+    if input.quantity > remaining {
+        return Err(ApiError::InvalidInput(
+            "received quantity exceeds the remaining ordered quantity".into(),
+        ));
+    }
+    sqlx::query("INSERT INTO stock_movements (id, product_id, movement_type, quantity, location, unit_cost, source_reference, idempotency_key) VALUES ($1,$2,'receipt',$3,$4,$5,$6,$7)")
+        .bind(Uuid::new_v4())
+        .bind(line.product_id)
+        .bind(input.quantity)
+        .bind(input.location.unwrap_or_else(|| "Unassigned".into()))
+        .bind(input.unit_cost.unwrap_or(line.unit_cost))
+        .bind(&order.order_number)
+        .bind(&input.idempotency_key)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "UPDATE purchase_order_lines SET received_quantity=received_quantity+$2 WHERE id=$1",
+    )
+    .bind(input.line_id)
+    .bind(input.quantity)
+    .execute(&mut *tx)
+    .await?;
+    let has_unreceived: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM purchase_order_lines WHERE purchase_order_id=$1 AND received_quantity < quantity)",
+    )
+    .bind(order_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    let has_received: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM purchase_order_lines WHERE purchase_order_id=$1 AND received_quantity > 0)",
+    )
+    .bind(order_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    let status = if has_unreceived {
+        if has_received {
+            "partially_received"
+        } else {
+            order.status.as_str()
+        }
+    } else {
+        "received"
+    };
+    sqlx::query(
+        "UPDATE purchase_orders SET status=$2,updated_at=NOW(),version=version+1 WHERE id=$1",
+    )
+    .bind(order_id)
+    .bind(status)
+    .execute(&mut *tx)
+    .await?;
+    let order = sqlx::query_as::<_, PurchaseOrder>("SELECT * FROM purchase_orders WHERE id=$1")
+        .bind(order_id)
+        .fetch_one(&mut *tx)
+        .await?;
+    let lines = sqlx::query_as::<_, PurchaseOrderLine>(
+        "SELECT * FROM purchase_order_lines WHERE purchase_order_id=$1 ORDER BY created_at",
+    )
+    .bind(order_id)
     .fetch_all(&mut *tx)
     .await?;
     tx.commit().await?;

@@ -10,6 +10,8 @@ Open Repair Jobs to create a customer-owned intake. Select a customer, describe 
 
 Open Purchases to create a draft purchase order. Select a supplier and catalogue product, enter the quantity and unit cost, and optionally add notes. The order records a supplier commitment and receives a unique `PO-######` reference. It does not increase stock until goods receipt is implemented; do not treat a draft order as available inventory.
 
+Select Receive on an order to record all or part of the remaining quantity. The receipt creates physical stock in the selected product ledger, records the order as partially received or received, and rejects quantities above the outstanding balance. Retrying the same receipt is safe because the backend uses an idempotency key.
+
 The planned navigation also includes Purchases, Quotes & Invoices, Reports and Settings. Those areas will be enabled in later vertical slices.
 
 The standalone slice does not yet include purchasing, invoices, payments or synchronisation. The development API is unauthenticated and must not be used with real customer or financial data until the security and connected-operation slices are implemented. Back up the app-local SQLite file before moving or uninstalling a test workspace; there is no migration wizard yet.

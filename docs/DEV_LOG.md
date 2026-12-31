@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-31 — v0.10.0 — Purchase goods receipt
+
+- **Scope:** Implement the next purchasing slice: receive all or part of a purchase order into stock.
+- **Files:** `apps/api/src/models.rs`, `apps/api/src/routes.rs`, `apps/desktop-mobile/src-tauri/migrations/0003_purchase_receipts.sql`, `apps/desktop-mobile/src-tauri/src/local.rs`, `apps/desktop-mobile/src-tauri/src/lib.rs`, `apps/frontend/src/lib/api.ts`, `apps/frontend/src/App.svelte`, version manifests and documentation.
+- **Behaviour:** A user can receive a purchase-order line up to its remaining quantity. The transaction records a receipt stock movement, updates received quantity and changes the order to partially received or received. The UI refreshes the product on-hand quantity.
+- **Integrity:** Receipt retries use idempotency keys. Over-receipts, cancelled orders, zero quantities and negative costs are rejected. PostgreSQL uses a transaction and advisory lock per order line; SQLite uses a transaction and the unique movement idempotency key.
+- **Data/migration impact:** Adds local SQLite migration `0003_purchase_receipts.sql` for receipt metadata columns. PostgreSQL uses existing stock-ledger columns and requires no new schema migration.
+- **Verification:** Rust formatting, workspace Clippy, workspace tests, frontend type-check and production build passed. Live PostgreSQL migration/API tests and installed-app execution remain untested.
+- **Rollback:** Use a history-preserving Git revert. Preserve database backups and do not delete stock movements or purchase history; correct mistakes with return/adjustment workflows.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** To be filled after commit, tag, GitHub Release and Pages deployment verification.
+
 ## 2026-12-31 — v0.9.1 — Windows launch window fix
 
 - **Scope:** Remove the visible terminal window that appeared in front of the installed desktop application at launch.

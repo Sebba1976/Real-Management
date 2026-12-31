@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.10.0] - 2026-12-31
+
+### Added
+
+- Added goods receipt for purchase-order lines in PostgreSQL and standalone SQLite.
+- Added partial receipt validation, remaining-quantity checks, automatic order status transitions and idempotent receipt retries.
+- Added stock movement source, location and unit-cost recording for local receipts.
+- Added Receive action to the Purchases workflow; successful receipts update product on-hand quantity.
+
+### Scope and verification
+
+- Receiving creates physical stock; purchase-order creation alone still does not.
+- Rust checks/tests, frontend checks/build and Tauri packaging are rerun for this release.
+- Live PostgreSQL and interactive installer tests remain untested in this environment.
+
 ## [0.9.1] - 2026-12-31
 
 ### Fixed

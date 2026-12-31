@@ -13,6 +13,7 @@ export interface PurchaseOrder { id: string; order_number: string; supplier_part
 export interface PurchaseOrderLine { id: string; purchase_order_id: string; product_id: string; description: string; supplier_item_number: string | null; quantity: number | string; unit_cost: number | string; tax_rate: number | string; received_quantity: number | string; created_at: string; }
 export interface PurchaseOrderDetail extends PurchaseOrder { lines: PurchaseOrderLine[]; }
 export interface PurchaseOrderInput { supplier_party_id: string; currency?: string; notes?: string; lines: { product_id: string; description: string; supplier_item_number?: string; quantity: number; unit_cost: number; tax_rate?: number; }[]; }
+export interface PurchaseReceiptInput { line_id: string; quantity: number; location?: string; unit_cost?: number; idempotency_key: string; }
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 export const apiConfigured = Boolean(baseUrl);
@@ -42,4 +43,5 @@ export const api = {
   listPurchaseOrders: () => localOrApi<PurchaseOrder[]>('local_list_purchase_orders', '/api/v1/purchase-orders'),
   getPurchaseOrder: (id: string) => localOrApi<PurchaseOrderDetail>('local_get_purchase_order', `/api/v1/purchase-orders/${id}`, { id }),
   createPurchaseOrder: (input: PurchaseOrderInput) => localOrApi<PurchaseOrderDetail>('local_create_purchase_order', '/api/v1/purchase-orders', { input: { ...input, lines: input.lines.map((line) => ({ ...line, quantity: String(line.quantity), unit_cost: String(line.unit_cost), tax_rate: String(line.tax_rate ?? 0) })) } }, { method: 'POST', body: JSON.stringify(input) }),
+  receivePurchaseOrder: (id: string, input: PurchaseReceiptInput) => localOrApi<PurchaseOrderDetail>('local_receive_purchase_order', `/api/v1/purchase-orders/${id}/receive`, { id, input: { ...input, quantity: String(input.quantity), unit_cost: input.unit_cost == null ? undefined : String(input.unit_cost) } }, { method: 'POST', body: JSON.stringify(input) }),
 };
