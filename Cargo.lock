@@ -1170,7 +1170,7 @@ dependencies = [
 
 [[package]]
 name = "real-management-api"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "axum",
  "chrono",
@@ -1189,7 +1189,7 @@ dependencies = [
 
 [[package]]
 name = "real-management-domain"
-version = "0.9.0"
+version = "0.9.1"
 
 [[package]]
 name = "redox_syscall"

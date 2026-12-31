@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.1] - 2026-12-31
+
+### Fixed
+
+- Fixed the Windows release executable subsystem so the installed Tauri application launches without a visible terminal window.
+- Applied the Windows subsystem attribute to the binary entry point, not only the shared library entry point.
+
+### Verification
+
+- Rust checks, frontend checks/build and Windows MSI/NSIS packaging are rerun for this patch release.
+- Debug builds may still show a console during developer runs; the packaged release executable is configured as a Windows GUI application.
+
 ## [0.9.0] - 2026-12-31
 
 ### Added

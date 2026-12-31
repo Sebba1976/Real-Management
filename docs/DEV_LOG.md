@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-31 — v0.9.1 — Windows launch window fix
+
+- **Scope:** Remove the visible terminal window that appeared in front of the installed desktop application at launch.
+- **Files:** `apps/desktop-mobile/src-tauri/src/main.rs`, version manifests and locks, `CHANGELOG.md`, `docs/DEV_LOG.md`.
+- **Behaviour:** The packaged Windows binary now uses the Windows GUI subsystem at its actual binary entry point, so users see only the Real Management window.
+- **Root cause:** The subsystem attribute existed on the Tauri library crate but not on the binary crate containing `main`, so the release executable retained console-subsystem behaviour.
+- **Data/migration impact:** None. No database or SQLite migration changes.
+- **Verification:** Rust formatting, Clippy, tests, frontend type-check/build and Windows MSI/NSIS packaging will be recorded after the release build. Interactive installer launch verification remains pending.
+- **Rollback:** Use a history-preserving Git revert. Existing local databases and settings are unaffected.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** To be filled after commit, tag, GitHub Release and Pages deployment verification.
+
 ## 2026-12-31 — v0.9.0 — Purchasing foundation
 
 - **Scope:** Implement the next planned purchasing vertical slice after the standalone SQLite authority.
