@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.0] - 2026-12-31
+
+### Added
+
+- Added the first purchasing vertical slice with purchase orders, supplier selection, catalogue product lines, quantities, unit costs, currency, notes and draft status.
+- Added PostgreSQL migration `0004_purchasing.sql` and matching SQLite migration `0002_purchasing.sql`.
+- Added the Purchases workflow to the shared frontend and wired it to both the Tauri local authority and PostgreSQL API.
+
+### Scope and verification
+
+- Purchase orders record commitments only; they do not add stock until the goods-receipt slice is implemented.
+- Rust formatting, Clippy, workspace tests, frontend type-check and frontend build passed.
+- Windows installer packaging is rebuilt for this release. Live PostgreSQL migration/API testing and installed-app execution remain untested in this environment.
+
 ## [0.8.1] - 2026-12-29
 
 ### Fixed

@@ -9,9 +9,10 @@ use uuid::Uuid;
 use crate::{
     models::{
         IssueInput, Party, PartyInput, Product, ProductInput, ProductSupplier,
-        ProductSupplierInput, ReceiptInput, RepairAsset, RepairAssetInput, RepairJob,
-        RepairJobInput, RepairJobStatusHistory, ReservationInput, StatusInput, StockMovement,
-        StockReservation, StockSummary,
+        ProductSupplierInput, PurchaseOrder, PurchaseOrderDetail, PurchaseOrderInput,
+        PurchaseOrderLine, ReceiptInput, RepairAsset, RepairAssetInput, RepairJob, RepairJobInput,
+        RepairJobStatusHistory, ReservationInput, StatusInput, StockMovement, StockReservation,
+        StockSummary,
     },
     parse_uuid, ApiError, AppState,
 };
@@ -58,6 +59,11 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/api/v1/repair-jobs/{id}/status", post(update_job_status))
         .route("/api/v1/repair-jobs/{id}/history", get(list_job_history))
+        .route(
+            "/api/v1/purchase-orders",
+            get(list_purchase_orders).post(create_purchase_order),
+        )
+        .route("/api/v1/purchase-orders/{id}", get(get_purchase_order))
         .with_state(state)
 }
 
@@ -431,6 +437,98 @@ async fn list_job_history(
     .fetch_all(&pool)
     .await?;
     Ok(Json(rows))
+}
+
+async fn list_purchase_orders(
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<PurchaseOrder>>, ApiError> {
+    let rows = sqlx::query_as::<_, PurchaseOrder>(
+        "SELECT * FROM purchase_orders ORDER BY order_date DESC, order_number DESC",
+    )
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(rows))
+}
+
+async fn get_purchase_order(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<PurchaseOrderDetail>, ApiError> {
+    let order_id = parse_uuid(&id)?;
+    let order = sqlx::query_as::<_, PurchaseOrder>("SELECT * FROM purchase_orders WHERE id=$1")
+        .bind(order_id)
+        .fetch_optional(&pool)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let lines = sqlx::query_as::<_, PurchaseOrderLine>(
+        "SELECT * FROM purchase_order_lines WHERE purchase_order_id=$1 ORDER BY created_at",
+    )
+    .bind(order_id)
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(PurchaseOrderDetail { order, lines }))
+}
+
+async fn create_purchase_order(
+    State(pool): State<PgPool>,
+    Json(input): Json<PurchaseOrderInput>,
+) -> Result<Json<PurchaseOrderDetail>, ApiError> {
+    if input.lines.is_empty() {
+        return Err(ApiError::InvalidInput(
+            "at least one purchase line is required".into(),
+        ));
+    }
+    for line in &input.lines {
+        if line.quantity <= rust_decimal::Decimal::ZERO {
+            return Err(ApiError::InvalidInput(
+                "line quantity must be greater than zero".into(),
+            ));
+        }
+        if line.unit_cost < rust_decimal::Decimal::ZERO {
+            return Err(ApiError::InvalidInput(
+                "unit cost cannot be negative".into(),
+            ));
+        }
+        if line.tax_rate.unwrap_or_default() < rust_decimal::Decimal::ZERO {
+            return Err(ApiError::InvalidInput("tax rate cannot be negative".into()));
+        }
+    }
+    let mut tx = pool.begin().await?;
+    let id = Uuid::new_v4();
+    let order_number: String = sqlx::query_scalar(
+        "SELECT 'PO-' || LPAD(nextval('purchase_order_number_seq')::text, 6, '0')",
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    let order = sqlx::query_as::<_, PurchaseOrder>("INSERT INTO purchase_orders (id, order_number, supplier_party_id, currency, notes) VALUES ($1,$2,$3,$4,$5) RETURNING *")
+        .bind(id)
+        .bind(order_number)
+        .bind(input.supplier_party_id)
+        .bind(input.currency.unwrap_or_else(|| "AUD".into()).to_uppercase())
+        .bind(input.notes)
+        .fetch_one(&mut *tx)
+        .await?;
+    for line in input.lines {
+        sqlx::query("INSERT INTO purchase_order_lines (id, purchase_order_id, product_id, description, supplier_item_number, quantity, unit_cost, tax_rate) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)")
+            .bind(Uuid::new_v4())
+            .bind(id)
+            .bind(line.product_id)
+            .bind(required(line.description, "line description")?)
+            .bind(line.supplier_item_number)
+            .bind(line.quantity)
+            .bind(line.unit_cost)
+            .bind(line.tax_rate.unwrap_or_default())
+            .execute(&mut *tx)
+            .await?;
+    }
+    let lines = sqlx::query_as::<_, PurchaseOrderLine>(
+        "SELECT * FROM purchase_order_lines WHERE purchase_order_id=$1 ORDER BY created_at",
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(PurchaseOrderDetail { order, lines }))
 }
 
 fn validate_identifier(kind: &str, value: Option<&str>) -> Result<(), ApiError> {

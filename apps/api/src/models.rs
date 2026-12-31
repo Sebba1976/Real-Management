@@ -243,3 +243,56 @@ pub struct StatusInput {
     pub status: String,
     pub note: Option<String>,
 }
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct PurchaseOrder {
+    pub id: Uuid,
+    pub order_number: String,
+    pub supplier_party_id: Uuid,
+    pub order_date: DateTime<Utc>,
+    pub status: String,
+    pub currency: String,
+    pub notes: Option<String>,
+    pub version: i64,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct PurchaseOrderLine {
+    pub id: Uuid,
+    pub purchase_order_id: Uuid,
+    pub product_id: Uuid,
+    pub description: String,
+    pub supplier_item_number: Option<String>,
+    pub quantity: Decimal,
+    pub unit_cost: Decimal,
+    pub tax_rate: Decimal,
+    pub received_quantity: Decimal,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PurchaseOrderDetail {
+    #[serde(flatten)]
+    pub order: PurchaseOrder,
+    pub lines: Vec<PurchaseOrderLine>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PurchaseOrderInput {
+    pub supplier_party_id: Uuid,
+    pub currency: Option<String>,
+    pub notes: Option<String>,
+    pub lines: Vec<PurchaseOrderLineInput>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PurchaseOrderLineInput {
+    pub product_id: Uuid,
+    pub description: String,
+    pub supplier_item_number: Option<String>,
+    pub quantity: Decimal,
+    pub unit_cost: Decimal,
+    pub tax_rate: Option<Decimal>,
+}

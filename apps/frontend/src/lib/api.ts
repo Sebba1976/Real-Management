@@ -9,6 +9,10 @@ export interface RepairJob { id: string; job_number: string; customer_party_id: 
 export interface RepairAssetInput { customer_party_id: string; description: string; identifier_type: string; identifier_value?: string; brand?: string; model?: string; }
 export interface RepairJobInput { customer_party_id: string; repair_asset_id: string; client_fault: string; priority: string; promised_at?: string; estimate?: number; }
 export interface BusinessSettings { businessName: string; legalName: string; tradingName: string; abn: string; email: string; phone: string; address: string; currency: string; timezone: string; defaultTaxCode: string; defaultTaxRate: string; }
+export interface PurchaseOrder { id: string; order_number: string; supplier_party_id: string; order_date: string; status: string; currency: string; notes: string | null; version: number; created_at: string; updated_at: string; }
+export interface PurchaseOrderLine { id: string; purchase_order_id: string; product_id: string; description: string; supplier_item_number: string | null; quantity: number | string; unit_cost: number | string; tax_rate: number | string; received_quantity: number | string; created_at: string; }
+export interface PurchaseOrderDetail extends PurchaseOrder { lines: PurchaseOrderLine[]; }
+export interface PurchaseOrderInput { supplier_party_id: string; currency?: string; notes?: string; lines: { product_id: string; description: string; supplier_item_number?: string; quantity: number; unit_cost: number; tax_rate?: number; }[]; }
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 export const apiConfigured = Boolean(baseUrl);
@@ -35,4 +39,7 @@ export const api = {
   archiveParty: (id: string) => localOrApi<unknown>('local_archive_party', `/api/v1/parties/${id}`, { id }, { method: 'DELETE' }),
   getBusinessSettings: () => command<BusinessSettings>('local_get_business_settings'),
   saveBusinessSettings: (input: BusinessSettings) => command<BusinessSettings>('local_save_business_settings', { input }),
+  listPurchaseOrders: () => localOrApi<PurchaseOrder[]>('local_list_purchase_orders', '/api/v1/purchase-orders'),
+  getPurchaseOrder: (id: string) => localOrApi<PurchaseOrderDetail>('local_get_purchase_order', `/api/v1/purchase-orders/${id}`, { id }),
+  createPurchaseOrder: (input: PurchaseOrderInput) => localOrApi<PurchaseOrderDetail>('local_create_purchase_order', '/api/v1/purchase-orders', { input: { ...input, lines: input.lines.map((line) => ({ ...line, quantity: String(line.quantity), unit_cost: String(line.unit_cost), tax_rate: String(line.tax_rate ?? 0) })) } }, { method: 'POST', body: JSON.stringify(input) }),
 };

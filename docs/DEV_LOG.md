@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-31 — v0.9.0 — Purchasing foundation
+
+- **Scope:** Implement the next planned purchasing vertical slice after the standalone SQLite authority.
+- **Files:** `apps/api/migrations/0004_purchasing.sql`, `apps/api/src/models.rs`, `apps/api/src/routes.rs`, `apps/desktop-mobile/src-tauri/migrations/0002_purchasing.sql`, `apps/desktop-mobile/src-tauri/src/local.rs`, `apps/desktop-mobile/src-tauri/src/lib.rs`, `apps/frontend/src/lib/api.ts`, `apps/frontend/src/App.svelte`, version manifests and documentation.
+- **Behaviour:** Users can create and list draft purchase orders with a supplier, one catalogue product line, quantity, unit cost, currency and notes. The same purchase-order contract is available through PostgreSQL and standalone SQLite.
+- **Business rule:** Creating an order records an ordered commitment only; it does not create physical stock or reservations. Receiving, partial receipt, job/customer allocation and supplier reconciliation remain the next purchasing slices.
+- **Data/migration impact:** Adds forward PostgreSQL migration `0004_purchasing.sql` and local SQLite migration `0002_purchasing.sql`. Existing product, party, stock and job records are preserved.
+- **Verification:** Rust formatting, workspace Clippy, workspace tests, frontend type-check and production build passed. Live PostgreSQL migration/API tests and installed-app execution remain untested because no PostgreSQL service or interactive installer smoke test was available.
+- **Rollback:** Use a history-preserving Git revert. Preserve database backups; do not drop purchase-order tables in production. Roll forward with corrective migrations.
+- **DOCX:** `docs/DEV_LOG.docx` export remains pending because no document-generation workflow is present.
+- **Release:** To be filled after commit, tag, GitHub Release and Pages deployment verification.
+
 ## 2026-12-29 — v0.8.1 — Standalone save payload fix
 
 - **Scope:** Correct the installed app’s product save failure reported during standalone testing.

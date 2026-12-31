@@ -29,6 +29,10 @@ Migration `0002_inventory_ledger.sql` adds immutable stock movement rows and act
 
 Migration `0003_repair_jobs.sql` adds customer-owned repair assets, unique sequential job numbers, job details and append-only status history. An asset requires a manufacturer serial, custom identifier or explicit `N/A`; it never creates a stock movement. Job status changes are recorded with timestamps and the workflow statuses from the requirements. Parts, labour, approvals and invoices remain separate linked slices.
 
+## Purchasing foundation slice (v0.9.0)
+
+Migrations `0004_purchasing.sql` and local `0002_purchasing.sql` add purchase orders and order lines. An order references a supplier and receives a separate `PO-######` human-readable number. Lines retain catalogue product, quantity, unit cost, tax rate and received quantity as fixed-point values. Creating an order records an ordered commitment only; it does not create physical stock or reservations. Goods receipt, partial fulfilment and job/customer allocation remain the next purchasing slices.
+
 ## Cross-cutting rules
 
 - UUIDs identify records; human-readable document numbers are separate values.
@@ -44,7 +48,7 @@ The frontend shell is designed to render in a browser and is suitable for Tauri 
 
 ## Installable application boundary
 
-`apps/desktop-mobile` is the Tauri 2 shell for the shared frontend and produces Windows MSI and NSIS targets. It is deliberately separate from the API process. The installed application now creates `real-management.sqlite` in the Tauri app-local-data directory, applies embedded forward migrations on startup and exposes local Rust commands for catalogue, contacts, stock receipts, repair intake/status history and business settings. PostgreSQL remains the connected authority for online deployments; the local database is not silently merged with it.
+`apps/desktop-mobile` is the Tauri 2 shell for the shared frontend and produces Windows MSI and NSIS targets. It is deliberately separate from the API process. The installed application now creates `real-management.sqlite` in the Tauri app-local-data directory, applies embedded forward migrations on startup and exposes local Rust commands for catalogue, contacts, stock receipts, repair intake/status history, business settings and draft purchase orders. PostgreSQL remains the connected authority for online deployments; the local database is not silently merged with it.
 
 The local authority uses UUID record identifiers, UTC timestamps, version fields, archive timestamps and SQLite foreign keys. Stock quantities are stored as decimal text and receipt writes use unique idempotency keys. Business identity is a singleton settings record so the installer can be configured before additional business features are added.
 

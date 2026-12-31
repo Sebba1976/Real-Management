@@ -8,6 +8,8 @@ For API mode, start PostgreSQL, set `DATABASE_URL`, run `cargo run -p real-manag
 
 Open Repair Jobs to create a customer-owned intake. Select a customer, describe the equipment, choose manufacturer serial, custom ID or explicit N/A, record the reported fault and create the job card. The Advance action records the next workflow status in the local SQLite or API history. Customer-owned assets do not alter sale stock.
 
+Open Purchases to create a draft purchase order. Select a supplier and catalogue product, enter the quantity and unit cost, and optionally add notes. The order records a supplier commitment and receives a unique `PO-######` reference. It does not increase stock until goods receipt is implemented; do not treat a draft order as available inventory.
+
 The planned navigation also includes Purchases, Quotes & Invoices, Reports and Settings. Those areas will be enabled in later vertical slices.
 
 The standalone slice does not yet include purchasing, invoices, payments or synchronisation. The development API is unauthenticated and must not be used with real customer or financial data until the security and connected-operation slices are implemented. Back up the app-local SQLite file before moving or uninstalling a test workspace; there is no migration wizard yet.
