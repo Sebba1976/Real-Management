@@ -8,6 +8,8 @@ For API mode, start PostgreSQL, set `DATABASE_URL`, run `cargo run -p real-manag
 
 To check for a newer desktop release, open Settings and select Check for updates under Software updates. If a newer GitHub Release exists, use the displayed release page or Windows installer link, close the current app, and run the installer manually. The app does not install updates automatically. Back up the local SQLite database before replacing the application.
 
+For second-hand stock that needs work before sale, open Repair Jobs → Internal refurbishment. Select the catalogue product, record the repair required, priority, estimate and internal notes, then advance the job through diagnosing, repairing, testing, ready for sale and completed. This job is internal and does not create a customer-owned repair asset. Add item photos from the product form in Inventory. Add the company logo in Settings → Business identity; it appears in the workspace and is retained for future document templates.
+
 Open Repair Jobs to create a customer-owned intake. Select a customer, describe the equipment, choose manufacturer serial, custom ID or explicit N/A, record the reported fault and create the job card. The Advance action records the next workflow status in the local SQLite or API history. Customer-owned assets do not alter sale stock.
 
 Open Purchases to create a draft purchase order. Select a supplier and catalogue product, enter the quantity and unit cost, and optionally add notes. The order records a supplier commitment and receives a unique `PO-######` reference. It does not increase stock until goods receipt is implemented; do not treat a draft order as available inventory.

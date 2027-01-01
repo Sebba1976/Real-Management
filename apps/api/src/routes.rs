@@ -8,11 +8,12 @@ use uuid::Uuid;
 
 use crate::{
     models::{
-        IssueInput, Party, PartyInput, Product, ProductInput, ProductSupplier,
-        ProductSupplierInput, PurchaseOrder, PurchaseOrderDetail, PurchaseOrderInput,
-        PurchaseOrderLine, PurchaseReceiptInput, ReceiptInput, RepairAsset, RepairAssetInput,
-        RepairJob, RepairJobInput, RepairJobStatusHistory, ReservationInput, StatusInput,
-        StockMovement, StockReservation, StockSummary,
+        IssueInput, Party, PartyInput, Product, ProductInput, ProductPhoto, ProductPhotoInput,
+        ProductSupplier, ProductSupplierInput, PurchaseOrder, PurchaseOrderDetail,
+        PurchaseOrderInput, PurchaseOrderLine, PurchaseReceiptInput, ReceiptInput,
+        RefurbishmentJob, RefurbishmentJobInput, RepairAsset, RepairAssetInput, RepairJob,
+        RepairJobInput, RepairJobStatusHistory, ReservationInput, StatusInput, StockMovement,
+        StockReservation, StockSummary,
     },
     parse_uuid, ApiError, AppState,
 };
@@ -31,6 +32,10 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/api/v1/products/{id}/stock", get(stock_summary))
         .route("/api/v1/products/{id}/stock/receipts", post(receive_stock))
+        .route(
+            "/api/v1/products/{id}/photos",
+            get(list_product_photos).post(add_product_photo),
+        )
         .route(
             "/api/v1/products/{id}/stock/reservations",
             get(list_reservations).post(reserve_stock),
@@ -59,6 +64,14 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/api/v1/repair-jobs/{id}/status", post(update_job_status))
         .route("/api/v1/repair-jobs/{id}/history", get(list_job_history))
+        .route(
+            "/api/v1/refurbishment-jobs",
+            get(list_refurbishment_jobs).post(create_refurbishment_job),
+        )
+        .route(
+            "/api/v1/refurbishment-jobs/{id}/status",
+            post(update_refurbishment_status),
+        )
         .route(
             "/api/v1/purchase-orders",
             get(list_purchase_orders).post(create_purchase_order),
@@ -138,6 +151,39 @@ async fn archive_product(
 ) -> Result<Json<serde_json::Value>, ApiError> {
     archive(&pool, "products", &parse_uuid(&id)?).await?;
     Ok(Json(serde_json::json!({ "archived": true })))
+}
+
+async fn list_product_photos(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<ProductPhoto>>, ApiError> {
+    let rows = sqlx::query_as::<_, ProductPhoto>(
+        "SELECT * FROM product_photos WHERE product_id=$1 ORDER BY primary_photo DESC,created_at",
+    )
+    .bind(parse_uuid(&id)?)
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(rows))
+}
+
+async fn add_product_photo(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+    Json(input): Json<ProductPhotoInput>,
+) -> Result<Json<ProductPhoto>, ApiError> {
+    validate_image_data(&input.data_url)?;
+    let product_id = parse_uuid(&id)?;
+    let mut tx = pool.begin().await?;
+    if input.primary_photo {
+        sqlx::query("UPDATE product_photos SET primary_photo=FALSE WHERE product_id=$1")
+            .bind(product_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    let row = sqlx::query_as::<_, ProductPhoto>("INSERT INTO product_photos (id,product_id,data_url,caption,primary_photo) VALUES ($1,$2,$3,$4,$5) RETURNING *")
+        .bind(Uuid::new_v4()).bind(product_id).bind(input.data_url).bind(input.caption).bind(input.primary_photo).fetch_one(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(Json(row))
 }
 
 async fn list_parties(State(pool): State<PgPool>) -> Result<Json<Vec<Party>>, ApiError> {
@@ -453,6 +499,59 @@ async fn list_job_history(
     Ok(Json(rows))
 }
 
+async fn list_refurbishment_jobs(
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<RefurbishmentJob>>, ApiError> {
+    let rows = sqlx::query_as::<_, RefurbishmentJob>(
+        "SELECT * FROM refurbishment_jobs ORDER BY updated_at DESC",
+    )
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(rows))
+}
+
+async fn create_refurbishment_job(
+    State(pool): State<PgPool>,
+    Json(input): Json<RefurbishmentJobInput>,
+) -> Result<Json<RefurbishmentJob>, ApiError> {
+    let fault = required(input.fault, "fault")?;
+    let mut tx = pool.begin().await?;
+    let job_number: String = sqlx::query_scalar(
+        "SELECT 'REF-' || LPAD(nextval('refurbishment_job_number_seq')::text, 6, '0')",
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    let row = sqlx::query_as::<_, RefurbishmentJob>("INSERT INTO refurbishment_jobs (id,job_number,product_id,priority,fault,estimate,internal_notes) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *")
+        .bind(Uuid::new_v4()).bind(job_number).bind(input.product_id).bind(input.priority.unwrap_or_else(|| "normal".into())).bind(fault).bind(input.estimate).bind(input.internal_notes).fetch_one(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
+async fn update_refurbishment_status(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+    Json(input): Json<StatusInput>,
+) -> Result<Json<RefurbishmentJob>, ApiError> {
+    if ![
+        "draft",
+        "diagnosing",
+        "repairing",
+        "testing",
+        "ready_for_sale",
+        "completed",
+        "cancelled",
+    ]
+    .contains(&input.status.as_str())
+    {
+        return Err(ApiError::InvalidInput(
+            "invalid refurbishment status".into(),
+        ));
+    }
+    let row = sqlx::query_as::<_, RefurbishmentJob>("UPDATE refurbishment_jobs SET status=$2,updated_at=NOW(),version=version+1 WHERE id=$1 RETURNING *")
+        .bind(parse_uuid(&id)?).bind(input.status).fetch_optional(&pool).await?;
+    row.map(Json).ok_or(ApiError::NotFound)
+}
+
 async fn list_purchase_orders(
     State(pool): State<PgPool>,
 ) -> Result<Json<Vec<PurchaseOrder>>, ApiError> {
@@ -728,6 +827,23 @@ fn required(value: String, field: &str) -> Result<String, ApiError> {
     (!value.is_empty())
         .then_some(value)
         .ok_or_else(|| ApiError::InvalidInput(format!("{field} is required")))
+}
+
+fn validate_image_data(data_url: &str) -> Result<(), ApiError> {
+    if data_url.len() > 8 * 1024 * 1024 {
+        return Err(ApiError::InvalidInput(
+            "image must be 8 MB or smaller".into(),
+        ));
+    }
+    if !(data_url.starts_with("data:image/jpeg;base64,")
+        || data_url.starts_with("data:image/png;base64,")
+        || data_url.starts_with("data:image/webp;base64,"))
+    {
+        return Err(ApiError::InvalidInput(
+            "only JPEG, PNG or WebP images are supported".into(),
+        ));
+    }
+    Ok(())
 }
 
 async fn save_party(

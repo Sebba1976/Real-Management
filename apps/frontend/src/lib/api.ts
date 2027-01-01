@@ -11,7 +11,11 @@ export interface IssueInput { quantity: number; reservation_id?: string; locatio
 export interface RepairJob { id: string; job_number: string; customer_party_id: string; repair_asset_id: string; status: string; priority: string; client_fault: string; estimate: number | string | null; intake_at: string; promised_at: string | null; }
 export interface RepairAssetInput { customer_party_id: string; description: string; identifier_type: string; identifier_value?: string; brand?: string; model?: string; }
 export interface RepairJobInput { customer_party_id: string; repair_asset_id: string; client_fault: string; priority: string; promised_at?: string; estimate?: number; }
-export interface BusinessSettings { businessName: string; legalName: string; tradingName: string; abn: string; email: string; phone: string; address: string; currency: string; timezone: string; defaultTaxCode: string; defaultTaxRate: string; }
+export interface BusinessSettings { businessName: string; legalName: string; tradingName: string; abn: string; email: string; phone: string; address: string; currency: string; timezone: string; defaultTaxCode: string; defaultTaxRate: string; logoDataUrl?: string | null; }
+export interface ProductPhoto { id: string; product_id: string; data_url: string; caption: string | null; primary_photo: boolean | number; publication_approved: boolean | number; created_at: string; }
+export interface ProductPhotoInput { data_url: string; caption?: string; primary_photo: boolean; }
+export interface RefurbishmentJob { id: string; job_number: string; product_id: string; status: string; priority: string; fault: string; estimate: number | string | null; internal_notes: string | null; intake_at: string; version: number; updated_at: string; }
+export interface RefurbishmentJobInput { product_id: string; fault: string; priority: string; estimate?: number; internal_notes?: string; }
 export interface PurchaseOrder { id: string; order_number: string; supplier_party_id: string; order_date: string; status: string; currency: string; notes: string | null; version: number; created_at: string; updated_at: string; }
 export interface PurchaseOrderLine { id: string; purchase_order_id: string; product_id: string; description: string; supplier_item_number: string | null; quantity: number | string; unit_cost: number | string; tax_rate: number | string; received_quantity: number | string; created_at: string; }
 export interface PurchaseOrderDetail extends PurchaseOrder { lines: PurchaseOrderLine[]; }
@@ -51,6 +55,11 @@ export const api = {
   archiveParty: (id: string) => localOrApi<unknown>('local_archive_party', `/api/v1/parties/${id}`, { id }, { method: 'DELETE' }),
   getBusinessSettings: () => command<BusinessSettings>('local_get_business_settings'),
   saveBusinessSettings: (input: BusinessSettings) => command<BusinessSettings>('local_save_business_settings', { input }),
+  listProductPhotos: (id: string) => localOrApi<ProductPhoto[]>('local_list_product_photos', `/api/v1/products/${id}/photos`, { product_id: id }),
+  addProductPhoto: (id: string, input: ProductPhotoInput) => localOrApi<ProductPhoto>('local_add_product_photo', `/api/v1/products/${id}/photos`, { product_id: id, input }, { method: 'POST', body: JSON.stringify(input) }),
+  listRefurbishmentJobs: () => localOrApi<RefurbishmentJob[]>('local_list_refurbishment_jobs', '/api/v1/refurbishment-jobs'),
+  createRefurbishmentJob: (input: RefurbishmentJobInput) => localOrApi<RefurbishmentJob>('local_create_refurbishment_job', '/api/v1/refurbishment-jobs', { input: { ...input, estimate: input.estimate == null ? undefined : String(input.estimate) } }, { method: 'POST', body: JSON.stringify(input) }),
+  updateRefurbishmentStatus: (id: string, status: string) => localOrApi<RefurbishmentJob>('local_update_refurbishment_status', `/api/v1/refurbishment-jobs/${id}/status`, { id, status }, { method: 'POST', body: JSON.stringify({ status }) }),
   listPurchaseOrders: () => localOrApi<PurchaseOrder[]>('local_list_purchase_orders', '/api/v1/purchase-orders'),
   getPurchaseOrder: (id: string) => localOrApi<PurchaseOrderDetail>('local_get_purchase_order', `/api/v1/purchase-orders/${id}`, { id }),
   createPurchaseOrder: (input: PurchaseOrderInput) => localOrApi<PurchaseOrderDetail>('local_create_purchase_order', '/api/v1/purchase-orders', { input: { ...input, lines: input.lines.map((line) => ({ ...line, quantity: String(line.quantity), unit_cost: String(line.unit_cost), tax_rate: String(line.tax_rate ?? 0) })) } }, { method: 'POST', body: JSON.stringify(input) }),

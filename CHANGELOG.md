@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.13.0] - 2027-01-02
+
+### Refurbishment jobs and business media
+
+- Added internal refurbishment job cards linked directly to purchased catalogue products.
+- Added separate refurbishment statuses and job numbers (`REF-######`) without reusing customer repair assets.
+- Added product photos with JPEG, PNG and WebP validation, primary-photo metadata and publication approval boundary.
+- Added configurable company logo storage and display in the desktop workspace.
+- Added forward SQLite and PostgreSQL migrations `0005_refurbishment_media.sql`.
+
 ## [0.12.0] - 2027-01-02
 
 ### Desktop update checker

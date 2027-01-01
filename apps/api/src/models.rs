@@ -42,6 +42,24 @@ pub struct ProductInput {
 }
 
 #[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct ProductPhoto {
+    pub id: Uuid,
+    pub product_id: Uuid,
+    pub data_url: String,
+    pub caption: Option<String>,
+    pub primary_photo: bool,
+    pub publication_approved: bool,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProductPhotoInput {
+    pub data_url: String,
+    pub caption: Option<String>,
+    pub primary_photo: bool,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct Party {
     pub id: Uuid,
     pub display_name: String,
@@ -227,6 +245,31 @@ pub struct RepairJobInput {
     pub agreed_estimate: Option<Decimal>,
     pub internal_notes: Option<String>,
     pub customer_notes: Option<String>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct RefurbishmentJob {
+    pub id: Uuid,
+    pub job_number: String,
+    pub product_id: Uuid,
+    pub status: String,
+    pub priority: String,
+    pub fault: String,
+    pub estimate: Option<Decimal>,
+    pub internal_notes: Option<String>,
+    pub intake_at: DateTime<Utc>,
+    pub version: i64,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RefurbishmentJobInput {
+    pub product_id: Uuid,
+    pub fault: String,
+    pub priority: Option<String>,
+    pub estimate: Option<Decimal>,
+    pub internal_notes: Option<String>,
 }
 
 #[derive(Debug, Serialize, sqlx::FromRow)]

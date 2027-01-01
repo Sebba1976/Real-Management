@@ -123,6 +123,46 @@ pub struct BusinessSettingsInput {
     pub timezone: String,
     pub default_tax_code: String,
     pub default_tax_rate: String,
+    pub logo_data_url: Option<String>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct ProductPhoto {
+    pub id: String,
+    pub product_id: String,
+    pub data_url: String,
+    pub caption: Option<String>,
+    pub primary_photo: i64,
+    pub publication_approved: i64,
+    pub created_at: String,
+}
+#[derive(Debug, Deserialize)]
+pub struct ProductPhotoInput {
+    pub data_url: String,
+    pub caption: Option<String>,
+    pub primary_photo: bool,
+}
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct RefurbishmentJob {
+    pub id: String,
+    pub job_number: String,
+    pub product_id: String,
+    pub status: String,
+    pub priority: String,
+    pub fault: String,
+    pub estimate: Option<String>,
+    pub internal_notes: Option<String>,
+    pub intake_at: String,
+    pub version: i64,
+    pub updated_at: String,
+}
+#[derive(Debug, Deserialize)]
+pub struct RefurbishmentJobInput {
+    pub product_id: String,
+    pub fault: String,
+    pub priority: String,
+    pub estimate: Option<String>,
+    pub internal_notes: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -569,15 +609,148 @@ pub async fn local_update_job_status(
 pub async fn local_get_business_settings(
     db: State<'_, LocalDb>,
 ) -> Result<BusinessSettingsInput, String> {
-    sqlx::query_as::<_, BusinessSettingsInput>("SELECT business_name,legal_name,trading_name,abn,email,phone,address,currency,timezone,default_tax_code,default_tax_rate FROM business_settings WHERE id=1").fetch_one(&db.0).await.map_err(|e|e.to_string())
+    sqlx::query_as::<_, BusinessSettingsInput>("SELECT business_name,legal_name,trading_name,abn,email,phone,address,currency,timezone,default_tax_code,default_tax_rate,logo_data_url FROM business_settings WHERE id=1").fetch_one(&db.0).await.map_err(|e|e.to_string())
 }
 #[tauri::command]
 pub async fn local_save_business_settings(
     db: State<'_, LocalDb>,
     input: BusinessSettingsInput,
 ) -> Result<BusinessSettingsInput, String> {
-    sqlx::query("UPDATE business_settings SET business_name=?,legal_name=?,trading_name=?,abn=?,email=?,phone=?,address=?,currency=?,timezone=?,default_tax_code=?,default_tax_rate=?,updated_at=? WHERE id=1").bind(&input.business_name).bind(&input.legal_name).bind(&input.trading_name).bind(&input.abn).bind(&input.email).bind(&input.phone).bind(&input.address).bind(&input.currency).bind(&input.timezone).bind(&input.default_tax_code).bind(&input.default_tax_rate).bind(now()).execute(&db.0).await.map_err(|e|e.to_string())?;
+    sqlx::query("UPDATE business_settings SET business_name=?,legal_name=?,trading_name=?,abn=?,email=?,phone=?,address=?,currency=?,timezone=?,default_tax_code=?,default_tax_rate=?,logo_data_url=?,updated_at=? WHERE id=1").bind(&input.business_name).bind(&input.legal_name).bind(&input.trading_name).bind(&input.abn).bind(&input.email).bind(&input.phone).bind(&input.address).bind(&input.currency).bind(&input.timezone).bind(&input.default_tax_code).bind(&input.default_tax_rate).bind(&input.logo_data_url).bind(now()).execute(&db.0).await.map_err(|e|e.to_string())?;
     Ok(input)
+}
+
+#[tauri::command]
+pub async fn local_list_product_photos(
+    db: State<'_, LocalDb>,
+    product_id: String,
+) -> Result<Vec<ProductPhoto>, String> {
+    sqlx::query_as("SELECT id,product_id,data_url,caption,primary_photo,publication_approved,created_at FROM product_photos WHERE product_id=? ORDER BY primary_photo DESC,created_at")
+        .bind(product_id)
+        .fetch_all(&db.0)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn local_add_product_photo(
+    db: State<'_, LocalDb>,
+    product_id: String,
+    input: ProductPhotoInput,
+) -> Result<ProductPhoto, String> {
+    validate_image_data(&input.data_url)?;
+    let timestamp = now();
+    if input.primary_photo {
+        sqlx::query("UPDATE product_photos SET primary_photo=0 WHERE product_id=?")
+            .bind(&product_id)
+            .execute(&db.0)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    let id = new_id();
+    sqlx::query("INSERT INTO product_photos (id,product_id,data_url,caption,primary_photo,created_at) VALUES (?,?,?,?,?,?)")
+        .bind(&id)
+        .bind(&product_id)
+        .bind(&input.data_url)
+        .bind(input.caption)
+        .bind(i64::from(input.primary_photo))
+        .bind(&timestamp)
+        .execute(&db.0)
+        .await
+        .map_err(|e| e.to_string())?;
+    sqlx::query_as("SELECT id,product_id,data_url,caption,primary_photo,publication_approved,created_at FROM product_photos WHERE id=?")
+        .bind(id)
+        .fetch_one(&db.0)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn local_list_refurbishment_jobs(
+    db: State<'_, LocalDb>,
+) -> Result<Vec<RefurbishmentJob>, String> {
+    sqlx::query_as("SELECT id,job_number,product_id,status,priority,fault,estimate,internal_notes,intake_at,version,updated_at FROM refurbishment_jobs ORDER BY updated_at DESC")
+        .fetch_all(&db.0)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn local_create_refurbishment_job(
+    db: State<'_, LocalDb>,
+    input: RefurbishmentJobInput,
+) -> Result<RefurbishmentJob, String> {
+    if input.fault.trim().is_empty() {
+        return Err("repair description is required".into());
+    }
+    let estimate = input
+        .estimate
+        .as_deref()
+        .map(|value| value.parse::<Decimal>().map(|parsed| parsed.normalize().to_string()))
+        .transpose()
+        .map_err(|_| "estimate must be decimal".to_string())?;
+    let next_number: i64 = sqlx::query_scalar("SELECT COALESCE(MAX(CAST(substr(job_number,5) AS INTEGER)),0)+1 FROM refurbishment_jobs")
+        .fetch_one(&db.0)
+        .await
+        .map_err(|e| e.to_string())?;
+    let id = new_id();
+    let timestamp = now();
+    let number = format!("REF-{next_number:06}");
+    sqlx::query("INSERT INTO refurbishment_jobs (id,job_number,product_id,status,priority,fault,estimate,internal_notes,intake_at,updated_at) VALUES (?,?,?,'draft',?,?,?,?,?,?)")
+        .bind(&id)
+        .bind(&number)
+        .bind(input.product_id)
+        .bind(input.priority)
+        .bind(input.fault.trim())
+        .bind(estimate)
+        .bind(input.internal_notes)
+        .bind(&timestamp)
+        .bind(&timestamp)
+        .execute(&db.0)
+        .await
+        .map_err(|e| e.to_string())?;
+    sqlx::query_as("SELECT id,job_number,product_id,status,priority,fault,estimate,internal_notes,intake_at,version,updated_at FROM refurbishment_jobs WHERE id=?")
+        .bind(id)
+        .fetch_one(&db.0)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn local_update_refurbishment_status(
+    db: State<'_, LocalDb>,
+    id: String,
+    status: String,
+) -> Result<RefurbishmentJob, String> {
+    let allowed = ["draft", "diagnosing", "repairing", "testing", "ready_for_sale", "completed", "cancelled"];
+    if !allowed.contains(&status.as_str()) {
+        return Err("invalid refurbishment status".into());
+    }
+    sqlx::query("UPDATE refurbishment_jobs SET status=?,updated_at=?,version=version+1 WHERE id=?")
+        .bind(status)
+        .bind(now())
+        .bind(&id)
+        .execute(&db.0)
+        .await
+        .map_err(|e| e.to_string())?;
+    sqlx::query_as("SELECT id,job_number,product_id,status,priority,fault,estimate,internal_notes,intake_at,version,updated_at FROM refurbishment_jobs WHERE id=?")
+        .bind(id)
+        .fetch_one(&db.0)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+fn validate_image_data(data_url: &str) -> Result<(), String> {
+    if data_url.len() > 8 * 1024 * 1024 {
+        return Err("image must be 8 MB or smaller".into());
+    }
+    if !(data_url.starts_with("data:image/jpeg;base64,")
+        || data_url.starts_with("data:image/png;base64,")
+        || data_url.starts_with("data:image/webp;base64,"))
+    {
+        return Err("only JPEG, PNG or WebP images are supported".into());
+    }
+    Ok(())
 }
 
 #[tauri::command]

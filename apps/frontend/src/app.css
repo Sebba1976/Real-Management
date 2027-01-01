@@ -10,6 +10,7 @@ button { cursor: pointer; }
 .logo-block strong { font-size: 1.08rem; letter-spacing: -.02em; }
 .logo-block span { color: #9eb5c6; font-size: .75rem; margin-top: .2rem; }
 .logo-mark { display: grid; width: 2.3rem; height: 2.3rem; place-items: center; border-radius: .7rem; color: #17324d; background: #e8a15c; font-size: .78rem; font-weight: 800; }
+.business-logo { width: 2.3rem; height: 2.3rem; border-radius: .7rem; object-fit: cover; background: white; }
 .nav-label, .eyebrow { margin: 0; color: #8da8bc; font-size: .7rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
 .nav-label { padding: 0 .75rem .7rem; }
 nav { display: grid; gap: .3rem; }
@@ -65,6 +66,11 @@ h3 { margin: 0; color: #17324d; font-size: 1rem; letter-spacing: -.02em; }
 .quick-actions small { margin-top: .2rem; color: #81929c; font-size: .75rem; }
 .action-icon { width: 2rem; height: 2rem; }
 .form-panel { margin-bottom: 1rem; }
+.photo-grid { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.photo-grid img, .logo-preview { width: 5rem; height: 5rem; border: 1px solid #d4e0e7; border-radius: .45rem; object-fit: cover; }
+.logo-preview { margin-top: 1rem; }
+.product-thumb { width: 2rem; height: 2rem; margin-right: .45rem; border-radius: .3rem; vertical-align: middle; object-fit: cover; }
+.page-actions { display: flex; gap: .6rem; }
 .form-panel .panel-heading { margin-bottom: 1.2rem; }
 .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
 label { display: grid; gap: .4rem; color: #496172; font-size: .75rem; font-weight: 700; }

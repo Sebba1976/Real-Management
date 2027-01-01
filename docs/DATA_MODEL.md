@@ -38,3 +38,5 @@ The migrations include UUID primary keys, archive timestamps, optimistic record 
 
 `0003_repair_jobs.sql` adds `repair_assets`, `repair_jobs` and `repair_job_status_history`. Customer-owned assets are linked to a party and may reference a catalogue product, but have no stock-ledger relationship. Job numbers are allocated from a database sequence and status history is retained when the current status changes.
 
+`0005_refurbishment_media.sql` adds `refurbishment_jobs`, linked to business-owned catalogue products, and `product_photos`. Refurbishment jobs have independent `REF-######` numbers and statuses; they are never represented as customer repair assets. Photos retain data, caption, primary-photo and publication-approval fields. `business_settings.logo_data_url` stores the current company logo for the desktop workspace; connected storage should move image bytes to protected object storage before production publication.
+

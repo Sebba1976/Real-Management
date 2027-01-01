@@ -1,6 +1,6 @@
 [package]
 name = "real-management-desktop"
-version = "0.12.0"
+version = "0.13.0"
 description = "Real Management Windows and Android application shell"
 authors = ["Real Management"]
 edition = "2021"

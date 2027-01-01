@@ -29,6 +29,8 @@ The standalone SQLite authority now mirrors this allocation lifecycle in forward
 
 The desktop update checker is deliberately outside the business authority. It reads the public GitHub Releases API over HTTPS, compares the release tag to the packaged frontend version, and presents an explicit release/installer link. It never modifies the SQLite database or installs software; a future signed Tauri updater can replace this presentation-only adapter after signing, endpoint and rollback policy are established.
 
+Internal refurbishment is a separate business-owned workflow. `refurbishment_jobs` links a catalogue product to repair work and uses `REF-######` numbers and statuses through ready-for-sale/completed. It does not use `repair_assets`, which remain customer-owned equipment, and therefore does not create or alter customer ownership records. Product photos and the business logo are currently validated data URLs in the standalone SQLite authority, with equivalent PostgreSQL metadata tables ready for migration to protected object storage in connected deployments.
+
 ## Repair jobs slice
 
 Migration `0003_repair_jobs.sql` adds customer-owned repair assets, unique sequential job numbers, job details and append-only status history. An asset requires a manufacturer serial, custom identifier or explicit `N/A`; it never creates a stock movement. Job status changes are recorded with timestamps and the workflow statuses from the requirements. Parts, labour, approvals and invoices remain separate linked slices.

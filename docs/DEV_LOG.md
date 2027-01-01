@@ -1,5 +1,15 @@
 # Development log
 
+## 2027-01-02 — v0.13.0 — Refurbishment jobs and business media
+
+- **Scope:** Add internal job cards for second-hand catalogue stock requiring repairs before sale, product photos and company logo configuration.
+- **Files:** New SQLite/PostgreSQL migration `0005_refurbishment_media.sql`, Rust local commands, API models/routes, shared frontend API, inventory/jobs/settings UI, version manifests and documentation.
+- **Behaviour:** Internal jobs use separate `REF-######` numbers and statuses and link to products, never customer repair assets. Product photos accept JPEG/PNG/WebP data URLs with size validation; company logo is stored in business settings and shown in the sidebar.
+- **Data/migration impact:** Forward-only migrations add product photo metadata, refurbishment jobs and the local logo column. Existing product, customer, stock and customer-job records are preserved.
+- **Verification:** Frontend type-check passed with 0 errors; API and desktop Rust checks passed. Full clippy/test/package/release verification remains pending.
+- **Assumptions:** Desktop-first media storage uses validated SQLite data URLs. Connected production deployments should use protected object storage before publication workflows are enabled.
+- **Rollback:** Revert the release commit and restore from a verified database backup if a migration rollback is required; do not destructively downgrade schema.
+
 ## 2027-01-02 — v0.12.0 — Desktop update checker
 
 - **Scope:** Add a safe in-app check for published repository releases while retaining a future path to a signed native updater.
