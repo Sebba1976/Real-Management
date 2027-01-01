@@ -6,6 +6,8 @@ Use Settings before entering operational data to save the business identity and 
 
 For API mode, start PostgreSQL, set `DATABASE_URL`, run `cargo run -p real-management-api`, then build the frontend with `VITE_API_BASE_URL=http://127.0.0.1:8787`. The frontend will load and save products and parties through the Rust API. Use Receive on an inventory row to create an idempotent stock receipt. Use Reserve to reduce available stock for a job/customer reference, Release to return an unused reservation, and Issue to consume stock; partial issues leave the remaining reservation active. The public GitHub Pages site remains a browser-local demonstration because GitHub Pages cannot host the Rust service or PostgreSQL.
 
+To check for a newer desktop release, open Settings and select Check for updates under Software updates. If a newer GitHub Release exists, use the displayed release page or Windows installer link, close the current app, and run the installer manually. The app does not install updates automatically. Back up the local SQLite database before replacing the application.
+
 Open Repair Jobs to create a customer-owned intake. Select a customer, describe the equipment, choose manufacturer serial, custom ID or explicit N/A, record the reported fault and create the job card. The Advance action records the next workflow status in the local SQLite or API history. Customer-owned assets do not alter sale stock.
 
 Open Purchases to create a draft purchase order. Select a supplier and catalogue product, enter the quantity and unit cost, and optionally add notes. The order records a supplier commitment and receives a unique `PO-######` reference. It does not increase stock until goods receipt is implemented; do not treat a draft order as available inventory.

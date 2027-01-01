@@ -1,5 +1,15 @@
 # Development log
 
+## 2027-01-02 — v0.12.0 — Desktop update checker
+
+- **Scope:** Add a safe in-app check for published repository releases while retaining a future path to a signed native updater.
+- **Files:** `apps/frontend/src/lib/api.ts`, `apps/frontend/src/App.svelte`, `apps/frontend/vite.config.ts`, version manifests, README, architecture, user guide and release documentation.
+- **Behaviour:** Settings → Software updates queries `https://api.github.com/repos/Sebba1976/Real-Management/releases/latest`, compares semantic versions, and links to the release and available Windows installer. No automatic download, execution or replacement occurs.
+- **Data/migration impact:** None. The checker is read-only and does not alter SQLite, PostgreSQL or browser records.
+- **Verification:** Frontend `svelte-check` passed with 0 errors and the existing Svelte deprecation warnings. Production build, Rust checks, Windows packaging and release verification remain pending.
+- **Assumptions:** GitHub Releases remain public and accessible to the client. Signed Tauri updater metadata, signature keys, rollback and staged rollout are intentionally deferred.
+- **Rollback:** Revert the release commit; no data rollback is required because this change has no migration.
+
 ## 2027-01-01 — v0.11.0 — Desktop inventory allocation
 
 - **Scope:** Prioritise the Windows/Tauri standalone workflow while preserving the shared API and future connected deployment boundary.

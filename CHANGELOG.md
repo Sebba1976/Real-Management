@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.12.0] - 2027-01-02
+
+### Desktop update checker
+
+- Added Settings → Software updates to query the repository's latest public GitHub Release.
+- Added semantic-version comparison and Windows installer/release links when an update is available.
+- Kept installation user-controlled; the app does not silently download, replace or execute an installer.
+- Verification: frontend type-check passed with 0 errors; production build and full release checks follow.
+
 ## [0.11.0] - 2027-01-01
 
 ### Desktop inventory allocation

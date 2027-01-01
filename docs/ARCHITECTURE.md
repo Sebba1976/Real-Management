@@ -27,6 +27,8 @@ Migration `0002_inventory_ledger.sql` adds immutable stock movement rows and act
 
 The standalone SQLite authority now mirrors this allocation lifecycle in forward migration `0004_inventory_allocation.sql`. Reservation and issue commands execute in SQLite transactions, calculate availability from movement and active-reservation rows, support partial fulfilment, and reject duplicate issue idempotency keys. The desktop UI is the primary acceptance path for this slice; the shared API methods remain available for the future connected deployment.
 
+The desktop update checker is deliberately outside the business authority. It reads the public GitHub Releases API over HTTPS, compares the release tag to the packaged frontend version, and presents an explicit release/installer link. It never modifies the SQLite database or installs software; a future signed Tauri updater can replace this presentation-only adapter after signing, endpoint and rollback policy are established.
+
 ## Repair jobs slice
 
 Migration `0003_repair_jobs.sql` adds customer-owned repair assets, unique sequential job numbers, job details and append-only status history. An asset requires a manufacturer serial, custom identifier or explicit `N/A`; it never creates a stock movement. Job status changes are recorded with timestamps and the workflow statuses from the requirements. Parts, labour, approvals and invoices remain separate linked slices.

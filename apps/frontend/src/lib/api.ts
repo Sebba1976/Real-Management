@@ -17,14 +17,18 @@ export interface PurchaseOrderLine { id: string; purchase_order_id: string; prod
 export interface PurchaseOrderDetail extends PurchaseOrder { lines: PurchaseOrderLine[]; }
 export interface PurchaseOrderInput { supplier_party_id: string; currency?: string; notes?: string; lines: { product_id: string; description: string; supplier_item_number?: string; quantity: number; unit_cost: number; tax_rate?: number; }[]; }
 export interface PurchaseReceiptInput { line_id: string; quantity: number; location?: string; unit_cost?: number; idempotency_key: string; }
+export interface UpdateCheckResult { current_version: string; latest_version: string; update_available: boolean; release_name: string; release_url: string; published_at: string | null; windows_installer_url: string | null; }
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+export const appVersion = import.meta.env.VITE_APP_VERSION ?? '0.12.0';
 export const apiConfigured = Boolean(baseUrl);
 export const standaloneConfigured = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 export const backendConfigured = apiConfigured || standaloneConfigured;
 async function request<T>(path: string, init?: RequestInit): Promise<T> { const response = await fetch(`${baseUrl}${path}`, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } }); if (!response.ok) throw new Error(`API request failed (${response.status})`); return await response.json() as T; }
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> { try { return await invoke<T>(name, args); } catch (error) { const message = typeof error === 'string' ? error : error instanceof Error ? error.message : JSON.stringify(error); throw new Error(message || `Tauri command ${name} failed`); } }
 function localOrApi<T>(name: string, path: string, args?: Record<string, unknown>, init?: RequestInit): Promise<T> { return standaloneConfigured ? command<T>(name, args) : request<T>(path, init); }
+function versionParts(value: string): number[] { return value.replace(/^v/i, '').split('.').map((part) => Number.parseInt(part, 10) || 0); }
+function isVersionNewer(latest: string, current: string): boolean { const latestParts = versionParts(latest); const currentParts = versionParts(current); for (let index = 0; index < Math.max(latestParts.length, currentParts.length); index += 1) { const latestPart = latestParts[index] ?? 0; const currentPart = currentParts[index] ?? 0; if (latestPart !== currentPart) return latestPart > currentPart; } return false; }
 
 export const api = {
   listProducts: () => localOrApi<Product[]>('local_list_products', '/api/v1/products'),
@@ -51,4 +55,13 @@ export const api = {
   getPurchaseOrder: (id: string) => localOrApi<PurchaseOrderDetail>('local_get_purchase_order', `/api/v1/purchase-orders/${id}`, { id }),
   createPurchaseOrder: (input: PurchaseOrderInput) => localOrApi<PurchaseOrderDetail>('local_create_purchase_order', '/api/v1/purchase-orders', { input: { ...input, lines: input.lines.map((line) => ({ ...line, quantity: String(line.quantity), unit_cost: String(line.unit_cost), tax_rate: String(line.tax_rate ?? 0) })) } }, { method: 'POST', body: JSON.stringify(input) }),
   receivePurchaseOrder: (id: string, input: PurchaseReceiptInput) => localOrApi<PurchaseOrderDetail>('local_receive_purchase_order', `/api/v1/purchase-orders/${id}/receive`, { id, input: { ...input, quantity: String(input.quantity), unit_cost: input.unit_cost == null ? undefined : String(input.unit_cost) } }, { method: 'POST', body: JSON.stringify(input) }),
+  checkForUpdates: async (): Promise<UpdateCheckResult> => {
+    const response = await fetch('https://api.github.com/repos/Sebba1976/Real-Management/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+    if (!response.ok) throw new Error(`Update check failed (${response.status})`);
+    const release = await response.json() as { tag_name?: string; name?: string; html_url?: string; published_at?: string | null; assets?: { name?: string; browser_download_url?: string }[] };
+    const latestVersion = release.tag_name ?? '';
+    if (!latestVersion || !release.html_url) throw new Error('The repository returned an invalid release record.');
+    const installer = (release.assets ?? []).find((asset) => asset.name?.endsWith('.msi') || asset.name?.endsWith('-setup.exe'));
+    return { current_version: appVersion, latest_version: latestVersion, update_available: isVersionNewer(latestVersion, appVersion), release_name: release.name ?? latestVersion, release_url: release.html_url, published_at: release.published_at ?? null, windows_installer_url: installer?.browser_download_url ?? null };
+  },
 };

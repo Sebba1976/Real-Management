@@ -71,6 +71,8 @@ label { display: grid; gap: .4rem; color: #496172; font-size: .75rem; font-weigh
 input, select, textarea { width: 100%; padding: .68rem .75rem; border: 1px solid #d4e0e7; border-radius: .45rem; outline: 0; color: #17324d; background: #fff; font-size: .85rem; }
 input:focus, select:focus { border-color: #b35f25; box-shadow: 0 0 0 .2rem #b35f251c; }
 .form-error { margin: 1rem 0 0; color: #ac3f37; font-size: .8rem; }
+.update-link { display: inline-block; text-decoration: none; }
+.update-status { margin: 1rem 0 0; }
 .form-actions { justify-content: flex-end; margin-top: 1.25rem; }
 .table-panel { padding: 0; overflow: hidden; }
 .table-toolbar { align-items: center; padding: 1.25rem; border-bottom: 1px solid #e8eef1; }
