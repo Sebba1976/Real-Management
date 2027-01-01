@@ -24,7 +24,7 @@ export interface PurchaseReceiptInput { line_id: string; quantity: number; locat
 export interface UpdateCheckResult { current_version: string; latest_version: string; update_available: boolean; release_name: string; release_url: string; published_at: string | null; windows_installer_url: string | null; }
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
-export const appVersion = import.meta.env.VITE_APP_VERSION ?? '0.12.0';
+export const appVersion = import.meta.env.VITE_APP_VERSION ?? '0.14.0';
 export const apiConfigured = Boolean(baseUrl);
 export const standaloneConfigured = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 export const backendConfigured = apiConfigured || standaloneConfigured;

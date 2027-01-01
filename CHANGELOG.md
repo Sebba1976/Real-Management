@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.14.0] - 2027-01-02
+
+### Help, release actions and What's new
+
+- Added a compact What's new? button and in-app release summary.
+- Added an offline-capable Help and task guide under Settings covering current workflows.
+- Repaired Windows release and installer actions in the desktop shell using the Tauri opener plugin, with a browser fallback.
+- Added an explicit Install update action that opens the official Windows installer; installation remains user-controlled.
+- Removed version-specific feature wording from the footer and general page copy.
+- Verification: frontend check/build, Rust checks and Windows MSI/NSIS packaging are required for this release.
+
 ## [0.13.0] - 2027-01-02
 
 ### Refurbishment jobs and business media

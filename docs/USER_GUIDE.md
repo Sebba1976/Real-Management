@@ -2,11 +2,13 @@
 
 The first workflow is available through Dashboard, Inventory, Customers & Suppliers, Repair Jobs and Settings. In the installed Windows application, records are stored in the local SQLite authority. Add products with a unique SKU, opening quantity and AUD selling price; add customer or supplier contacts; use the search fields to filter records; select Edit to update a saved row; use Archive to hide it without deleting the database row.
 
+The Settings page includes an in-app Help and task guide with the current step-by-step workflows. The What's new? button in the lower-right corner summarises the latest release.
+
 Use Settings before entering operational data to save the business identity and default tax details for this local workspace. The identity is currently local-only and is not yet synchronised to the PostgreSQL API.
 
 For API mode, start PostgreSQL, set `DATABASE_URL`, run `cargo run -p real-management-api`, then build the frontend with `VITE_API_BASE_URL=http://127.0.0.1:8787`. The frontend will load and save products and parties through the Rust API. Use Receive on an inventory row to create an idempotent stock receipt. Use Reserve to reduce available stock for a job/customer reference, Release to return an unused reservation, and Issue to consume stock; partial issues leave the remaining reservation active. The public GitHub Pages site remains a browser-local demonstration because GitHub Pages cannot host the Rust service or PostgreSQL.
 
-To check for a newer desktop release, open Settings and select Check for updates under Software updates. If a newer GitHub Release exists, use the displayed release page or Windows installer link, close the current app, and run the installer manually. The app does not install updates automatically. Back up the local SQLite database before replacing the application.
+To check for a newer desktop release, open Settings and select Check for updates under Software updates. Use View release for the official release notes or Install update / Download Windows installer to open the official Windows installer, then close the current app and run the installer manually. The app does not install updates automatically. Back up the local SQLite database before replacing the application.
 
 For second-hand stock that needs work before sale, open Repair Jobs → Internal refurbishment. Select the catalogue product, record the repair required, priority, estimate and internal notes, then advance the job through diagnosing, repairing, testing, ready for sale and completed. This job is internal and does not create a customer-owned repair asset. Add item photos from the product form in Inventory. Add the company logo in Settings → Business identity; it appears in the workspace and is retained for future document templates.
 

@@ -1,3 +1,14 @@
+## Real Management v0.14.0
+
+This Windows release adds a compact What's new? panel, an in-app Help and task guide, and working release/installer actions from Settings.
+
+- Added offline-capable Settings help covering the current workflows.
+- Added What's new? access without adding feature-specific labels to the main workspace.
+- Fixed View release and Windows installer actions in the Tauri desktop app.
+- Added Install update, which opens the official installer for user-controlled installation.
+
+Windows installers are included as unsigned test packages. Existing local SQLite data is preserved. Android and interactive installed-app testing remain untested.
+
 ## Real Management v0.13.0
 
 The standalone Windows application now supports internal refurbishment jobs and business media.

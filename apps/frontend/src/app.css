@@ -79,6 +79,18 @@ input:focus, select:focus { border-color: #b35f25; box-shadow: 0 0 0 .2rem #b35f
 .form-error { margin: 1rem 0 0; color: #ac3f37; font-size: .8rem; }
 .update-link { display: inline-block; text-decoration: none; }
 .update-status { margin: 1rem 0 0; }
+.help-content { margin-top: 1.25rem; }
+.help-content details { padding: .8rem 0; border-top: 1px solid #edf1f3; }
+.help-content summary { color: #28475c; cursor: pointer; font-weight: 700; }
+.help-content p { margin: .7rem 0 .35rem; }
+.help-content ol { margin: .35rem 0 0 1.3rem; padding: 0; color: #557080; font-size: .84rem; line-height: 1.6; }
+.whats-new-button { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 10; padding: .55rem .85rem; border: 2px solid #b35f25; border-radius: .55rem; color: #b35f25; background: white; font-size: .75rem; font-weight: 800; box-shadow: 0 .3rem 1rem #17324d18; }
+.whats-new-button:hover { color: white; background: #b35f25; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem; background: #17324d66; }
+.modal { width: min(34rem, 100%); padding: 1.4rem; border-radius: .85rem; background: white; box-shadow: 0 1rem 3rem #17324d33; }
+.modal::backdrop { background: transparent; }
+.modal h2 { margin-top: .35rem; }
+.modal ul { margin: 1.2rem 0 0; padding-left: 1.2rem; color: #557080; font-size: .86rem; line-height: 1.7; }
 .form-actions { justify-content: flex-end; margin-top: 1.25rem; }
 .table-panel { padding: 0; overflow: hidden; }
 .table-toolbar { align-items: center; padding: 1.25rem; border-bottom: 1px solid #e8eef1; }

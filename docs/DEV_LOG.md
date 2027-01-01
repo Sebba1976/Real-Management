@@ -1,5 +1,15 @@
 # Development log
 
+## 2027-01-02 — v0.14.0 — Help, release actions and What's new
+
+- **Scope:** Make release links usable in the Windows desktop shell and add concise in-app guidance without cluttering the main workspace.
+- **Files:** `apps/frontend/src/App.svelte`, `apps/frontend/src/lib/help.ts`, `apps/frontend/src/app.css`, Tauri opener dependency/capability, version manifests and release documentation.
+- **Behaviour:** Settings now contains an offline Help and task guide. The fixed What's new? button opens a release summary. Release and installer actions use Tauri's opener plugin in the desktop app and `window.open` in browsers. Install update opens the official installer and does not silently replace the app.
+- **Data/migration impact:** None. Existing SQLite records, settings and media are preserved.
+- **Verification:** Record frontend, Rust and installer checks below after the release build. Interactive installed-app link testing remains required.
+- **Assumptions:** Windows will use the system browser/download handler for GitHub URLs and the user will close the app before running an installer.
+- **Rollback:** Use a history-preserving Git revert; no database rollback is required.
+
 ## 2027-01-02 — v0.13.0 — Refurbishment jobs and business media
 
 - **Scope:** Add internal job cards for second-hand catalogue stock requiring repairs before sale, product photos and company logo configuration.
