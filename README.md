@@ -41,7 +41,7 @@ npm ci
 npm run build
 ```
 
-The installer packages the shared frontend and a Rust/SQLite local authority. It can run the current catalogue, contacts, stock receipt, repair-job and draft purchasing workflows without PostgreSQL. The local database is created and migrated automatically in the Tauri app-local-data directory as `real-management.sqlite`. Connected API mode remains available when `VITE_API_BASE_URL` is configured.
+The installer packages the shared frontend and a Rust/SQLite local authority. It can run the current catalogue, contacts, stock receipt, reservation/release/issue, repair-job and draft purchasing workflows without PostgreSQL. The local database is created and migrated automatically in the Tauri app-local-data directory as `real-management.sqlite`. Connected API mode remains available when `VITE_API_BASE_URL` is configured.
 
 When the installed app starts for the first time, open Settings to enter the business name, legal/trading name, ABN, contact details, currency, timezone and default tax settings. These settings are stored locally with the SQLite workspace and are not yet synchronised to PostgreSQL.
 

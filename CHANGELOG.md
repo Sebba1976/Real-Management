@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.0] - 2027-01-01
+
+### Desktop inventory allocation
+
+- Added standalone SQLite stock reservations with active, released and fulfilled states.
+- Added desktop Reserve, Release and Issue actions with derived on-hand, reserved and available quantities.
+- Added idempotent issue movements and partial reservation fulfilment on both local SQLite and PostgreSQL API paths.
+- Added forward migration `0004_inventory_allocation.sql`; existing stock and catalogue records are preserved.
+- Verification: Rust checks and frontend type-check passed; existing Svelte deprecation warnings remain. Windows installer packaging and release publication follow after the full check suite.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added

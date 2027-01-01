@@ -50,6 +50,33 @@ pub struct StockSummary {
     pub reserved: String,
     pub available: String,
 }
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct StockReservation {
+    pub id: String,
+    pub product_id: String,
+    pub quantity: String,
+    pub location: String,
+    pub purpose: String,
+    pub status: String,
+    pub source_reference: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+#[derive(Debug, Deserialize)]
+pub struct ReservationInput {
+    pub quantity: String,
+    pub location: Option<String>,
+    pub purpose: String,
+    pub source_reference: Option<String>,
+}
+#[derive(Debug, Deserialize)]
+pub struct IssueInput {
+    pub quantity: String,
+    pub reservation_id: Option<String>,
+    pub location: Option<String>,
+    pub source_reference: Option<String>,
+    pub idempotency_key: String,
+}
 #[derive(Debug, Deserialize)]
 pub struct ReceiptInput {
     pub quantity: String,
@@ -294,12 +321,26 @@ pub async fn local_stock_summary(
             quantity.parse::<Decimal>().map(|value| total + value)
         })
         .map_err(|_| "stored stock quantity is invalid".to_string())?;
+    let reserved_quantities: Vec<String> = sqlx::query_scalar(
+        "SELECT quantity FROM stock_reservations WHERE product_id=? AND status='active'",
+    )
+    .bind(&id)
+    .fetch_all(&db.0)
+    .await
+    .map_err(|e| e.to_string())?;
+    let reserved = reserved_quantities
+        .into_iter()
+        .try_fold(Decimal::ZERO, |total, quantity| {
+            quantity.parse::<Decimal>().map(|value| total + value)
+        })
+        .map_err(|_| "stored reservation quantity is invalid".to_string())?;
     let value = on.normalize().to_string();
+    let reserved_value = reserved.normalize().to_string();
     Ok(StockSummary {
         product_id: id,
         on_hand: value.clone(),
-        reserved: "0".into(),
-        available: value,
+        reserved: reserved_value,
+        available: (on - reserved).normalize().to_string(),
     })
 }
 #[tauri::command]
@@ -313,6 +354,140 @@ pub async fn local_receive_stock(
         .parse()
         .map_err(|_| "quantity must be decimal".to_string())?;
     sqlx::query("INSERT INTO stock_movements (id,product_id,movement_type,quantity,idempotency_key,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(idempotency_key) DO NOTHING").bind(new_id()).bind(id).bind("receipt").bind(input.quantity).bind(input.idempotency_key).bind(now()).execute(&db.0).await.map(|_|()).map_err(|e|e.to_string())
+}
+#[tauri::command]
+pub async fn local_list_reservations(
+    db: State<'_, LocalDb>,
+    id: String,
+) -> Result<Vec<StockReservation>, String> {
+    sqlx::query_as("SELECT id,product_id,quantity,location,purpose,status,source_reference,created_at,updated_at FROM stock_reservations WHERE product_id=? ORDER BY created_at DESC")
+        .bind(id)
+        .fetch_all(&db.0)
+        .await
+        .map_err(|e| e.to_string())
+}
+#[tauri::command]
+pub async fn local_reserve_stock(
+    db: State<'_, LocalDb>,
+    id: String,
+    input: ReservationInput,
+) -> Result<StockReservation, String> {
+    let quantity: Decimal = input
+        .quantity
+        .parse()
+        .map_err(|_| "quantity must be decimal".to_string())?;
+    if quantity <= Decimal::ZERO {
+        return Err("quantity must be greater than zero".into());
+    }
+    if input.purpose.trim().is_empty() {
+        return Err("purpose is required".into());
+    }
+    let mut tx = db.0.begin().await.map_err(|e| e.to_string())?;
+    let movements: Vec<String> = sqlx::query_scalar("SELECT quantity FROM stock_movements WHERE product_id=?")
+        .bind(&id)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?;
+    let on_hand = movements.into_iter().try_fold(Decimal::ZERO, |total, value| {
+        value.parse::<Decimal>().map(|parsed| total + parsed)
+    }).map_err(|_| "stored stock quantity is invalid".to_string())?;
+    let reservations: Vec<String> = sqlx::query_scalar("SELECT quantity FROM stock_reservations WHERE product_id=? AND status='active'")
+        .bind(&id)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?;
+    let reserved = reservations.into_iter().try_fold(Decimal::ZERO, |total, value| {
+        value.parse::<Decimal>().map(|parsed| total + parsed)
+    }).map_err(|_| "stored reservation quantity is invalid".to_string())?;
+    if on_hand - reserved < quantity {
+        return Err("insufficient available stock".into());
+    }
+    let reservation_id = new_id();
+    let timestamp = now();
+    sqlx::query("INSERT INTO stock_reservations (id,product_id,quantity,location,purpose,status,source_reference,created_at,updated_at) VALUES (?,?,?,?,?,'active',?,?,?)")
+        .bind(&reservation_id)
+        .bind(&id)
+        .bind(quantity.normalize().to_string())
+        .bind(input.location.unwrap_or_else(|| "Unassigned".into()))
+        .bind(input.purpose.trim())
+        .bind(input.source_reference)
+        .bind(&timestamp)
+        .bind(&timestamp)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?;
+    tx.commit().await.map_err(|e| e.to_string())?;
+    sqlx::query_as("SELECT id,product_id,quantity,location,purpose,status,source_reference,created_at,updated_at FROM stock_reservations WHERE id=?")
+        .bind(reservation_id)
+        .fetch_one(&db.0)
+        .await
+        .map_err(|e| e.to_string())
+}
+#[tauri::command]
+pub async fn local_release_reservation(
+    db: State<'_, LocalDb>,
+    reservation_id: String,
+) -> Result<StockReservation, String> {
+    let changed = sqlx::query("UPDATE stock_reservations SET status='released',updated_at=? WHERE id=? AND status='active'")
+        .bind(now())
+        .bind(&reservation_id)
+        .execute(&db.0)
+        .await
+        .map_err(|e| e.to_string())?;
+    if changed.rows_affected() == 0 {
+        return Err("active reservation not found".into());
+    }
+    sqlx::query_as("SELECT id,product_id,quantity,location,purpose,status,source_reference,created_at,updated_at FROM stock_reservations WHERE id=?")
+        .bind(reservation_id)
+        .fetch_one(&db.0)
+        .await
+        .map_err(|e| e.to_string())
+}
+#[tauri::command]
+pub async fn local_issue_stock(
+    db: State<'_, LocalDb>,
+    id: String,
+    input: IssueInput,
+) -> Result<(), String> {
+    let quantity: Decimal = input
+        .quantity
+        .parse()
+        .map_err(|_| "quantity must be decimal".to_string())?;
+    if quantity <= Decimal::ZERO {
+        return Err("quantity must be greater than zero".into());
+    }
+    if sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM stock_movements WHERE idempotency_key=?")
+        .bind(&input.idempotency_key)
+        .fetch_one(&db.0)
+        .await
+        .map_err(|e| e.to_string())? > 0
+    {
+        return Ok(());
+    }
+    let mut tx = db.0.begin().await.map_err(|e| e.to_string())?;
+    let movements: Vec<String> = sqlx::query_scalar("SELECT quantity FROM stock_movements WHERE product_id=?")
+        .bind(&id).fetch_all(&mut *tx).await.map_err(|e| e.to_string())?;
+    let on_hand = movements.into_iter().try_fold(Decimal::ZERO, |total, value| value.parse::<Decimal>().map(|parsed| total + parsed)).map_err(|_| "stored stock quantity is invalid".to_string())?;
+    let reservations: Vec<String> = sqlx::query_scalar("SELECT quantity FROM stock_reservations WHERE product_id=? AND status='active'")
+        .bind(&id).fetch_all(&mut *tx).await.map_err(|e| e.to_string())?;
+    let reserved = reservations.into_iter().try_fold(Decimal::ZERO, |total, value| value.parse::<Decimal>().map(|parsed| total + parsed)).map_err(|_| "stored reservation quantity is invalid".to_string())?;
+    if let Some(reservation_id) = input.reservation_id.as_deref() {
+        let reservation_quantity: String = sqlx::query_scalar("SELECT quantity FROM stock_reservations WHERE id=? AND product_id=? AND status='active'")
+            .bind(reservation_id).bind(&id).fetch_optional(&mut *tx).await.map_err(|e| e.to_string())?.ok_or_else(|| "active reservation not found".to_string())?;
+        let reservation_quantity: Decimal = reservation_quantity.parse().map_err(|_| "stored reservation quantity is invalid".to_string())?;
+        if quantity > reservation_quantity { return Err("issue exceeds active reservation".into()); }
+        let remaining = reservation_quantity - quantity;
+        if remaining.is_zero() {
+            sqlx::query("UPDATE stock_reservations SET status='fulfilled',updated_at=? WHERE id=?").bind(now()).bind(reservation_id).execute(&mut *tx).await.map_err(|e| e.to_string())?;
+        } else {
+            sqlx::query("UPDATE stock_reservations SET quantity=?,updated_at=? WHERE id=?").bind(remaining.normalize().to_string()).bind(now()).bind(reservation_id).execute(&mut *tx).await.map_err(|e| e.to_string())?;
+        }
+    } else if on_hand - reserved < quantity {
+        return Err("insufficient available stock".into());
+    }
+    sqlx::query("INSERT INTO stock_movements (id,product_id,movement_type,quantity,location,source_reference,idempotency_key,created_at) VALUES (?,?,?,?,?,?,?,?)")
+        .bind(new_id()).bind(id).bind("issue").bind((-quantity).normalize().to_string()).bind(input.location.unwrap_or_else(|| "Unassigned".into())).bind(input.source_reference).bind(input.idempotency_key).bind(now()).execute(&mut *tx).await.map_err(|e| e.to_string())?;
+    tx.commit().await.map_err(|e| e.to_string())
 }
 #[tauri::command]
 pub async fn local_list_jobs(db: State<'_, LocalDb>) -> Result<Vec<RepairJob>, String> {

@@ -1,5 +1,15 @@
 # Development log
 
+## 2027-01-01 — v0.11.0 — Desktop inventory allocation
+
+- **Scope:** Prioritise the Windows/Tauri standalone workflow while preserving the shared API and future connected deployment boundary.
+- **Files:** `apps/desktop-mobile/src-tauri/migrations/0004_inventory_allocation.sql`, local Rust commands, API issue route, shared API client, inventory UI, manifests and project documentation.
+- **Behaviour:** Desktop users can reserve available stock, release an active reservation, and issue all or part of a reservation. On-hand, reserved and available quantities are derived from the movement ledger and active reservations. Issue retries are idempotent.
+- **Data/migration impact:** Forward-only SQLite migration adds reservation rows and an index. Existing products, stock movements, settings and records are preserved. PostgreSQL partial issue behaviour now matches the desktop path.
+- **Verification:** Frontend `svelte-check` passed with 0 errors and 35 pre-existing deprecation warnings. Desktop and API `cargo check` passed. Full lint/test/package/release verification is pending.
+- **Assumptions:** This slice remains bulk-quantity only; serialised units, job-linked reservation screens, multi-location enforcement and connected authentication remain later slices.
+- **Rollback:** Use a history-preserving Git revert for the code release; preserve the SQLite file and restore from a verified backup if a migration rollback is required. Do not downgrade the schema destructively.
+
 ## 2026-12-31 — v0.10.0 — Purchase goods receipt
 
 - **Scope:** Implement the next purchasing slice: receive all or part of a purchase order into stock.

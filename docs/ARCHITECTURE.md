@@ -25,6 +25,8 @@ The v0.4.0 release established catalogue and contacts; v0.5.0 adds the first inv
 
 Migration `0002_inventory_ledger.sql` adds immutable stock movement rows and active/released/fulfilled reservations. Receipts add positive quantities; issues add negative quantities; available stock is calculated as movement total minus active reservations. Reservation and issue operations take a PostgreSQL advisory transaction lock per product, reject insufficient availability and use idempotency keys for retried receipts/issues. This slice supports bulk quantities only; serialised units, locations beyond a recorded label and stocktake workflows follow in later inventory work.
 
+The standalone SQLite authority now mirrors this allocation lifecycle in forward migration `0004_inventory_allocation.sql`. Reservation and issue commands execute in SQLite transactions, calculate availability from movement and active-reservation rows, support partial fulfilment, and reject duplicate issue idempotency keys. The desktop UI is the primary acceptance path for this slice; the shared API methods remain available for the future connected deployment.
+
 ## Repair jobs slice
 
 Migration `0003_repair_jobs.sql` adds customer-owned repair assets, unique sequential job numbers, job details and append-only status history. An asset requires a manufacturer serial, custom identifier or explicit `N/A`; it never creates a stock movement. Job status changes are recorded with timestamps and the workflow statuses from the requirements. Parts, labour, approvals and invoices remain separate linked slices.

@@ -328,12 +328,22 @@ async fn issue_stock(
                 "issue exceeds active reservation".into(),
             ));
         }
-        sqlx::query(
-            "UPDATE stock_reservations SET status='fulfilled', updated_at=NOW() WHERE id=$1",
-        )
-        .bind(reservation_id)
-        .execute(&mut *tx)
-        .await?;
+        if reservation_quantity == input.quantity {
+            sqlx::query(
+                "UPDATE stock_reservations SET status='fulfilled', updated_at=NOW() WHERE id=$1",
+            )
+            .bind(reservation_id)
+            .execute(&mut *tx)
+            .await?;
+        } else {
+            sqlx::query(
+                "UPDATE stock_reservations SET quantity=quantity-$1, updated_at=NOW() WHERE id=$2",
+            )
+            .bind(input.quantity)
+            .bind(reservation_id)
+            .execute(&mut *tx)
+            .await?;
+        }
     }
     let row = sqlx::query_as::<_, StockMovement>("INSERT INTO stock_movements (id, product_id, movement_type, quantity, location, source_reference, idempotency_key) VALUES ($1,$2,'issue',$3 * -1,$4,$5,$6) ON CONFLICT (idempotency_key) DO UPDATE SET id=stock_movements.id RETURNING *")
         .bind(Uuid::new_v4()).bind(product_id).bind(input.quantity).bind(input.location.unwrap_or_else(|| "Unassigned".into())).bind(input.source_reference).bind(input.idempotency_key).fetch_one(&mut *tx).await?;
