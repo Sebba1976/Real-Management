@@ -69,6 +69,10 @@ h3 { margin: 0; color: #17324d; font-size: 1rem; letter-spacing: -.02em; }
 .stock-history { margin-top: 1rem; }
 .photo-grid { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
 .photo-grid img, .logo-preview { width: 5rem; height: 5rem; border: 1px solid #d4e0e7; border-radius: .45rem; object-fit: cover; }
+.photo-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-top: 1rem; }
+.photo-gallery figure { margin: 0; overflow: hidden; border: 1px solid #d4e0e7; border-radius: .55rem; background: #f8fafb; }
+.photo-gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.photo-gallery figcaption { padding: .45rem .55rem; overflow: hidden; color: #496172; font-size: .7rem; text-overflow: ellipsis; white-space: nowrap; }
 .logo-preview { margin-top: 1rem; }
 .product-thumb { width: 2rem; height: 2rem; margin-right: .45rem; border-radius: .3rem; vertical-align: middle; object-fit: cover; }
 .page-actions { display: flex; gap: .6rem; }

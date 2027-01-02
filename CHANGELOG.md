@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.17.0] - 2027-01-02
+
+### Product photo gallery
+
+- Support up to six JPEG, PNG or WebP photos per product.
+- Show saved and newly selected product photos in a gallery in the product editor.
+- Enforce the six-photo limit in both SQLite standalone mode and the PostgreSQL API.
+- No database migration; existing product photos remain unchanged.
+- Verification: frontend, Rust and Windows packaging checks follow for this feature release.
+
 ## [0.16.2] - 2027-01-02
 
 ### Desktop IPC argument audit

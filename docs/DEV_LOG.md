@@ -1,5 +1,14 @@
 # Development log
 
+## 2027-01-02 — v0.17.0 — Product photo gallery
+
+- **Scope:** Expand product photos to a six-image gallery while retaining the existing primary-photo thumbnail.
+- **Files:** `apps/frontend/src/App.svelte`, `apps/frontend/src/app.css`, `apps/api/src/routes.rs`, `apps/desktop-mobile/src-tauri/src/local.rs`, version manifests and release documentation.
+- **Behaviour:** New selections accumulate up to six photos, saved photos load when editing a product, and both local and API authorities reject a seventh photo.
+- **Data/migration impact:** None. Existing photo records are preserved; the limit is enforced on future additions.
+- **Verification:** Frontend, Rust and Windows packaging checks are rerun for this feature. Interactive installed-app gallery testing remains untested.
+- **Rollback:** Revert the release commit; no database rollback is required.
+
 ## 2027-01-02 — v0.16.2 — Desktop IPC argument audit
 
 - **Scope:** Rebuild the standalone desktop bundle after auditing direct Tauri command argument names.

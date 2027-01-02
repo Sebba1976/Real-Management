@@ -178,6 +178,16 @@ async fn add_product_photo(
     validate_image_data(&input.data_url)?;
     let product_id = parse_uuid(&id)?;
     let mut tx = pool.begin().await?;
+    let photo_count: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM product_photos WHERE product_id=$1")
+            .bind(product_id)
+            .fetch_one(&mut *tx)
+            .await?;
+    if photo_count >= 6 {
+        return Err(ApiError::InvalidInput(
+            "a product can have up to 6 photos".into(),
+        ));
+    }
     if input.primary_photo {
         sqlx::query("UPDATE product_photos SET primary_photo=FALSE WHERE product_id=$1")
             .bind(product_id)

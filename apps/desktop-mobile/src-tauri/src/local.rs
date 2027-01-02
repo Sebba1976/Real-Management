@@ -662,6 +662,14 @@ pub async fn local_add_product_photo(
     input: ProductPhotoInput,
 ) -> Result<ProductPhoto, String> {
     validate_image_data(&input.data_url)?;
+    let photo_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM product_photos WHERE product_id=?")
+        .bind(&product_id)
+        .fetch_one(&db.0)
+        .await
+        .map_err(|e| e.to_string())?;
+    if photo_count >= 6 {
+        return Err("a product can have up to 6 photos".into());
+    }
     let timestamp = now();
     if input.primary_photo {
         sqlx::query("UPDATE product_photos SET primary_photo=0 WHERE product_id=?")

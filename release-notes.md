@@ -1,3 +1,16 @@
+## Real Management v0.17.0
+
+This feature release adds a six-image product gallery.
+
+- Add up to six JPEG, PNG or WebP images per product.
+- View saved images in a gallery when editing the product.
+- The first image remains the primary catalogue thumbnail.
+- SQLite and PostgreSQL enforce the six-image limit server-side.
+- Existing product photos and workspace data are preserved.
+- No database migration is required.
+
+Windows installers are included as unsigned test packages.
+
 ## Real Management v0.16.2
 
 This patch rebuilds the standalone Windows app with the product-photo IPC fix and corrects the reservation-release IPC argument.
