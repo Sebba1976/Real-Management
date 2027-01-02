@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.16.0] - 2027-01-02
+
+### Safe Windows updates and workspace preservation
+
+- Changed the update checker to prefer the MSI in-place installer rather than selecting the NSIS EXE by asset order.
+- Moved the standalone SQLite workspace to the Tauri application-data directory, outside the installed program's local cache.
+- Added a one-time, non-destructive copy of an existing legacy workspace into the new stable location, including SQLite sidecars when present.
+- Clarified update and backup guidance in the in-app and written help.
+- Verification: frontend, Rust and desktop packaging checks follow for this release.
+
 ## [0.15.0] - 2027-01-02
 
 ### Inventory movement history

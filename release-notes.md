@@ -1,3 +1,14 @@
+## Real Management v0.16.0
+
+This maintenance release protects standalone desktop data during Windows updates.
+
+- The update checker now selects the MSI first for an in-place update and uses the NSIS EXE only if no MSI is available.
+- The SQLite workspace is stored outside the installed program's local cache.
+- Existing workspaces are copied forward once on first launch without overwriting a newer workspace.
+- Backup and update guidance has been clarified.
+
+Windows installers are included as unsigned test packages. Existing data is preserved when the previous workspace remains available; restore from backup if an earlier uninstall already removed it.
+
 ## Real Management v0.15.0
 
 This release adds inventory movement history for audit and troubleshooting.

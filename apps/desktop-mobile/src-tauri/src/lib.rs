@@ -9,10 +9,23 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            let dir = app.path().app_local_data_dir()?;
+            // Keep the workspace outside the installer-managed local cache so replacing or uninstalling a package does not remove business records.
+            let dir = app.path().app_data_dir()?;
+            let legacy_dir = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&dir)?;
+            let database_path = dir.join("real-management.sqlite");
+            let legacy_path = legacy_dir.join("real-management.sqlite");
+            if !database_path.exists() && legacy_path.exists() {
+                std::fs::copy(&legacy_path, &database_path)?;
+                for suffix in ["-wal", "-shm"] {
+                    let legacy_sidecar = legacy_dir.join(format!("real-management.sqlite{suffix}"));
+                    if legacy_sidecar.exists() {
+                        std::fs::copy(&legacy_sidecar, dir.join(format!("real-management.sqlite{suffix}")))?;
+                    }
+                }
+            }
             let db = tauri::async_runtime::block_on(local::create_pool(
-                dir.join("real-management.sqlite"),
+                database_path,
             ))?;
             app.manage(db);
             Ok(())

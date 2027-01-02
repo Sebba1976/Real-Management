@@ -22,10 +22,10 @@ export interface PurchaseOrderLine { id: string; purchase_order_id: string; prod
 export interface PurchaseOrderDetail extends PurchaseOrder { lines: PurchaseOrderLine[]; }
 export interface PurchaseOrderInput { supplier_party_id: string; currency?: string; notes?: string; lines: { product_id: string; description: string; supplier_item_number?: string; quantity: number; unit_cost: number; tax_rate?: number; }[]; }
 export interface PurchaseReceiptInput { line_id: string; quantity: number; location?: string; unit_cost?: number; idempotency_key: string; }
-export interface UpdateCheckResult { current_version: string; latest_version: string; update_available: boolean; release_name: string; release_url: string; published_at: string | null; windows_installer_url: string | null; }
+export interface UpdateCheckResult { current_version: string; latest_version: string; update_available: boolean; release_name: string; release_url: string; published_at: string | null; windows_installer_url: string | null; windows_installer_type: 'MSI' | 'EXE' | null; }
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
-export const appVersion = import.meta.env.VITE_APP_VERSION ?? '0.15.0';
+export const appVersion = import.meta.env.VITE_APP_VERSION ?? '0.16.0';
 export const apiConfigured = Boolean(baseUrl);
 export const standaloneConfigured = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 export const backendConfigured = apiConfigured || standaloneConfigured;
@@ -72,7 +72,9 @@ export const api = {
     const release = await response.json() as { tag_name?: string; name?: string; html_url?: string; published_at?: string | null; assets?: { name?: string; browser_download_url?: string }[] };
     const latestVersion = release.tag_name ?? '';
     if (!latestVersion || !release.html_url) throw new Error('The repository returned an invalid release record.');
-    const installer = (release.assets ?? []).find((asset) => asset.name?.endsWith('.msi') || asset.name?.endsWith('-setup.exe'));
-    return { current_version: appVersion, latest_version: latestVersion, update_available: isVersionNewer(latestVersion, appVersion), release_name: release.name ?? latestVersion, release_url: release.html_url, published_at: release.published_at ?? null, windows_installer_url: installer?.browser_download_url ?? null };
+    const msi = (release.assets ?? []).find((asset) => asset.name?.toLowerCase().endsWith('.msi'));
+    const exe = (release.assets ?? []).find((asset) => asset.name?.toLowerCase().endsWith('-setup.exe'));
+    const installer = msi ?? exe;
+    return { current_version: appVersion, latest_version: latestVersion, update_available: isVersionNewer(latestVersion, appVersion), release_name: release.name ?? latestVersion, release_url: release.html_url, published_at: release.published_at ?? null, windows_installer_url: installer?.browser_download_url ?? null, windows_installer_type: msi ? 'MSI' : exe ? 'EXE' : null };
   },
 };

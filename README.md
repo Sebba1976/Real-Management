@@ -41,9 +41,9 @@ npm ci
 npm run build
 ```
 
-The installer packages the shared frontend and a Rust/SQLite local authority. It can run the current catalogue, contacts, stock receipt, reservation/release/issue, repair-job and draft purchasing workflows without PostgreSQL. The local database is created and migrated automatically in the Tauri app-local-data directory as `real-management.sqlite`. Connected API mode remains available when `VITE_API_BASE_URL` is configured.
+The installer packages the shared frontend and a Rust/SQLite local authority. It can run the current catalogue, contacts, stock receipt, reservation/release/issue, repair-job and draft purchasing workflows without PostgreSQL. The local database is created and migrated automatically in the Tauri application-data directory as `real-management.sqlite`; an existing database from the previous app-local-data location is copied forward once without overwriting a newer workspace. Connected API mode remains available when `VITE_API_BASE_URL` is configured.
 
-The installed desktop app includes Settings → Software updates. The update checker reads the latest public GitHub Release, compares its semantic version with the running app and provides the release and Windows installer links. It does not silently install or replace the application.
+The installed desktop app includes Settings → Software updates. The update checker reads the latest public GitHub Release, compares its semantic version with the running app and prefers the MSI asset for an in-place update, falling back to the NSIS EXE only when no MSI is published. It does not silently install or replace the application.
 
 Inventory supports product photos and a company logo in Settings. Jobs includes a separate Internal refurbishment workflow for business-owned second-hand stock; it is distinct from customer-owned repair jobs and does not create a customer asset.
 

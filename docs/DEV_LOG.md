@@ -1,5 +1,14 @@
 # Development log
 
+## 2027-01-02 — v0.16.0 — Safe Windows updates and workspace preservation
+
+- **Scope:** Prevent the update flow from selecting the uninstall-oriented EXE when an MSI is available and protect the standalone workspace during installer replacement.
+- **Files:** `apps/frontend/src/lib/api.ts`, `apps/frontend/src/App.svelte`, `apps/frontend/src/lib/help.ts`, `apps/desktop-mobile/src-tauri/src/lib.rs`, version manifests, README and operational documentation.
+- **Behaviour:** GitHub release assets are now selected MSI-first, with NSIS as a fallback only when no MSI exists. The SQLite file now lives in Tauri application data. On first launch after this release, an existing database in the old app-local-data location is copied once without overwriting a newer database; `-wal` and `-shm` sidecars are copied when present.
+- **Data/migration impact:** No SQL schema migration. Existing data is preserved when the legacy database remains on disk. If an earlier uninstaller already deleted that database, this code cannot recover it; restore from a backup if available.
+- **Verification:** Record frontend, Rust, installer and release checks below. Interactive installer replacement and recovery from a real legacy workspace remain untested in this environment.
+- **Rollback:** Revert the release commit; retain the new application-data database and restore from a verified backup if needed. Do not delete either workspace location during rollback.
+
 ## 2027-01-02 — v0.15.0 — Inventory movement history
 
 - **Scope:** Continue the inventory phase with an auditable stock-ledger drill-down.
