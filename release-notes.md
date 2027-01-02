@@ -1,3 +1,14 @@
+## Real Management v0.16.2
+
+This patch rebuilds the standalone Windows app with the product-photo IPC fix and corrects the reservation-release IPC argument.
+
+- Product photo list and upload use the required `productId` argument.
+- Reservation release uses the required `reservationId` argument.
+- Existing product, photo, reservation and SQLite data are preserved.
+- No database migration is required.
+
+Windows installers are included as unsigned test packages.
+
 ## Real Management v0.16.1
 
 This patch fixes product photo loading and saving in the standalone Windows app by correcting the Tauri IPC argument name.

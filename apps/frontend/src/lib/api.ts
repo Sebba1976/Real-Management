@@ -25,7 +25,7 @@ export interface PurchaseReceiptInput { line_id: string; quantity: number; locat
 export interface UpdateCheckResult { current_version: string; latest_version: string; update_available: boolean; release_name: string; release_url: string; published_at: string | null; windows_installer_url: string | null; windows_installer_type: 'MSI' | 'EXE' | null; }
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
-export const appVersion = import.meta.env.VITE_APP_VERSION ?? '0.16.1';
+export const appVersion = import.meta.env.VITE_APP_VERSION ?? '0.16.2';
 export const apiConfigured = Boolean(baseUrl);
 export const standaloneConfigured = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 export const backendConfigured = apiConfigured || standaloneConfigured;
@@ -45,7 +45,7 @@ export const api = {
   receiveStock: (id: string, quantity: number) => { const idempotencyKey = crypto.randomUUID(); return localOrApi<unknown>('local_receive_stock', `/api/v1/products/${id}/stock/receipts`, { id, input: { quantity: String(quantity), idempotency_key: idempotencyKey } }, { method: 'POST', body: JSON.stringify({ quantity, idempotency_key: idempotencyKey }) }); },
   listReservations: (id: string) => localOrApi<StockReservation[]>('local_list_reservations', `/api/v1/products/${id}/stock/reservations`, { id }),
   reserveStock: (id: string, input: ReservationInput) => localOrApi<StockReservation>('local_reserve_stock', `/api/v1/products/${id}/stock/reservations`, { id, input: { ...input, quantity: String(input.quantity) } }, { method: 'POST', body: JSON.stringify(input) }),
-  releaseReservation: (reservationId: string) => localOrApi<StockReservation>('local_release_reservation', `/api/v1/stock/reservations/${reservationId}/release`, { reservation_id: reservationId }, { method: 'POST' }),
+  releaseReservation: (reservationId: string) => localOrApi<StockReservation>('local_release_reservation', `/api/v1/stock/reservations/${reservationId}/release`, { reservationId }, { method: 'POST' }),
   issueStock: (id: string, input: IssueInput) => localOrApi<unknown>('local_issue_stock', `/api/v1/products/${id}/stock/issues`, { id, input: { ...input, quantity: String(input.quantity) } }, { method: 'POST', body: JSON.stringify(input) }),
   listRepairJobs: () => localOrApi<RepairJob[]>('local_list_jobs', '/api/v1/repair-jobs'),
   createRepairAsset: (input: RepairAssetInput) => localOrApi<{ id: string }>('local_create_repair_asset', '/api/v1/repair-assets', { input }, { method: 'POST', body: JSON.stringify(input) }),

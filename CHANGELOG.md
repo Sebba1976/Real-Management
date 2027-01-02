@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.2] - 2027-01-02
+
+### Desktop IPC argument audit
+
+- Rebuilt the desktop bundle with the product-photo `productId` fix included.
+- Corrected reservation release to use the Tauri `reservationId` argument.
+- No database migration; existing products, photos and workspace data are preserved.
+- Verification: frontend, Rust and Windows packaging checks follow for this patch release.
+
 ## [0.16.1] - 2027-01-02
 
 ### Product photo IPC fix

@@ -1,5 +1,14 @@
 # Development log
 
+## 2027-01-02 — v0.16.2 — Desktop IPC argument audit
+
+- **Scope:** Rebuild the standalone desktop bundle after auditing direct Tauri command argument names.
+- **Files:** `apps/frontend/src/lib/api.ts`, version manifests and release documentation.
+- **Behaviour:** Product-photo calls remain on the required `productId` argument; reservation release now sends `reservationId` instead of the stale snake_case key.
+- **Data/migration impact:** None. Existing products, photos, reservations and SQLite data are preserved.
+- **Verification:** Frontend, Rust and Windows packaging checks are rerun for this patch. Interactive installed-app verification remains untested.
+- **Rollback:** Revert the patch release; no database rollback is required.
+
 ## 2027-01-02 — v0.16.1 — Product photo IPC fix
 
 - **Scope:** Correct the desktop IPC argument name reported by the local product-photo command.
