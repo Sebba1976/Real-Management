@@ -1,3 +1,15 @@
+## Real Management v0.18.0
+
+This release improves the inventory layout and Windows update path.
+
+- Inventory now adapts to narrower desktop windows without a horizontal scrollbar.
+- Edit has its own button; Receive, Reserve, Release, Issue, History and Archive are grouped under Actions.
+- Windows releases now publish MSI only, using Windows Installer in-place upgrades and avoiding the NSIS uninstall-choice flow.
+- Existing records and SQLite workspace data are preserved.
+- No database migration is required.
+
+Windows MSI is included as an unsigned test package.
+
 ## Real Management v0.17.0
 
 This feature release adds a six-image product gallery.

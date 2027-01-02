@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.18.0] - 2027-01-02
+
+### Responsive inventory and MSI updates
+
+- Removed the inventory table's horizontal overflow at supported desktop widths by hiding secondary columns responsively and compacting row actions.
+- Added a dedicated Edit button and grouped the remaining inventory actions in an accessible dropdown.
+- Switched the Windows release target to MSI only so updates use Windows Installer in-place upgrades instead of the NSIS uninstall-choice flow.
+- No database migration; existing records and workspace data are preserved.
+- Verification: frontend, Rust and Windows MSI packaging checks follow for this feature release.
+
 ## [0.17.0] - 2027-01-02
 
 ### Product photo gallery

@@ -1,5 +1,14 @@
 # Development log
 
+## 2027-01-02 — v0.18.0 — Responsive inventory and MSI updates
+
+- **Scope:** Remove inventory horizontal overflow, simplify row actions and make the Windows update package use MSI in-place upgrades.
+- **Files:** `apps/frontend/src/App.svelte`, `apps/frontend/src/app.css`, `apps/desktop-mobile/src-tauri/tauri.conf.json`, version manifests and release documentation.
+- **Behaviour:** Inventory columns collapse at narrower supported widths, Edit remains immediately available, other actions use a dropdown, and future releases publish MSI only.
+- **Data/migration impact:** None. The installer target change does not move or delete the SQLite workspace in application data.
+- **Verification:** Frontend, Rust and Windows MSI checks are rerun. Interactive installer replacement and responsive UI testing on a real installed app remain untested.
+- **Rollback:** Revert the release commit; retain the application-data database and restore from a verified backup if needed.
+
 ## 2027-01-02 — v0.17.0 — Product photo gallery
 
 - **Scope:** Expand product photos to a six-image gallery while retaining the existing primary-photo thumbnail.
