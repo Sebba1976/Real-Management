@@ -1,5 +1,14 @@
 # Development log
 
+## 2027-01-02 — v0.16.1 — Product photo IPC fix
+
+- **Scope:** Correct the desktop IPC argument name reported by the local product-photo command.
+- **Files:** `apps/frontend/src/lib/api.ts`, version manifests and release documentation.
+- **Behaviour:** Product photo list/add calls now send `productId`, matching Tauri's camelCase command argument conversion from Rust's `product_id` parameter.
+- **Data/migration impact:** None. Existing products, photos and SQLite data are preserved.
+- **Verification:** Frontend, Rust and Windows packaging checks are rerun for this patch. Interactive installed-app verification remains untested.
+- **Rollback:** Revert the patch release; no database rollback is required.
+
 ## 2027-01-02 — v0.16.0 — Safe Windows updates and workspace preservation
 
 - **Scope:** Prevent the update flow from selecting the uninstall-oriented EXE when an MSI is available and protect the standalone workspace during installer replacement.

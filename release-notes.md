@@ -1,3 +1,12 @@
+## Real Management v0.16.1
+
+This patch fixes product photo loading and saving in the standalone Windows app by correcting the Tauri IPC argument name.
+
+- Existing product photo data is preserved.
+- No database migration is required.
+
+Windows installers are included as unsigned test packages.
+
 ## Real Management v0.16.0
 
 This maintenance release protects standalone desktop data during Windows updates.

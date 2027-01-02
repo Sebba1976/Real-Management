@@ -25,7 +25,7 @@ export interface PurchaseReceiptInput { line_id: string; quantity: number; locat
 export interface UpdateCheckResult { current_version: string; latest_version: string; update_available: boolean; release_name: string; release_url: string; published_at: string | null; windows_installer_url: string | null; windows_installer_type: 'MSI' | 'EXE' | null; }
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
-export const appVersion = import.meta.env.VITE_APP_VERSION ?? '0.16.0';
+export const appVersion = import.meta.env.VITE_APP_VERSION ?? '0.16.1';
 export const apiConfigured = Boolean(baseUrl);
 export const standaloneConfigured = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 export const backendConfigured = apiConfigured || standaloneConfigured;
@@ -57,8 +57,8 @@ export const api = {
   archiveParty: (id: string) => localOrApi<unknown>('local_archive_party', `/api/v1/parties/${id}`, { id }, { method: 'DELETE' }),
   getBusinessSettings: () => command<BusinessSettings>('local_get_business_settings'),
   saveBusinessSettings: (input: BusinessSettings) => command<BusinessSettings>('local_save_business_settings', { input }),
-  listProductPhotos: (id: string) => localOrApi<ProductPhoto[]>('local_list_product_photos', `/api/v1/products/${id}/photos`, { product_id: id }),
-  addProductPhoto: (id: string, input: ProductPhotoInput) => localOrApi<ProductPhoto>('local_add_product_photo', `/api/v1/products/${id}/photos`, { product_id: id, input }, { method: 'POST', body: JSON.stringify(input) }),
+  listProductPhotos: (id: string) => localOrApi<ProductPhoto[]>('local_list_product_photos', `/api/v1/products/${id}/photos`, { productId: id }),
+  addProductPhoto: (id: string, input: ProductPhotoInput) => localOrApi<ProductPhoto>('local_add_product_photo', `/api/v1/products/${id}/photos`, { productId: id, input }, { method: 'POST', body: JSON.stringify(input) }),
   listRefurbishmentJobs: () => localOrApi<RefurbishmentJob[]>('local_list_refurbishment_jobs', '/api/v1/refurbishment-jobs'),
   createRefurbishmentJob: (input: RefurbishmentJobInput) => localOrApi<RefurbishmentJob>('local_create_refurbishment_job', '/api/v1/refurbishment-jobs', { input: { ...input, estimate: input.estimate == null ? undefined : String(input.estimate) } }, { method: 'POST', body: JSON.stringify(input) }),
   updateRefurbishmentStatus: (id: string, status: string) => localOrApi<RefurbishmentJob>('local_update_refurbishment_status', `/api/v1/refurbishment-jobs/${id}/status`, { id, status }, { method: 'POST', body: JSON.stringify({ status }) }),

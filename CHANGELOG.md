@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.1] - 2027-01-02
+
+### Product photo IPC fix
+
+- Fixed the standalone Tauri product-photo commands to receive the required camelCase `productId` argument.
+- Existing API-mode paths remain unchanged.
+- Verification: frontend, Rust and Windows packaging checks follow for this patch release.
+
 ## [0.16.0] - 2027-01-02
 
 ### Safe Windows updates and workspace preservation
