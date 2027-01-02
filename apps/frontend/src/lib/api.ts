@@ -5,6 +5,7 @@ export interface Party { id: string; display_name: string; email: string | null;
 export interface ProductInput { name: string; sku: string; brand?: string; category?: string; selling_price: number; }
 export interface PartyInput { display_name: string; email?: string; phone?: string; roles: string[]; }
 export interface StockSummary { product_id: string; on_hand: number | string; reserved: number | string; available: number | string; }
+export interface StockMovement { id: string; product_id: string; movement_type: string; quantity: number | string; location: string; unit_cost: number | string | null; source_reference: string | null; idempotency_key: string; created_at: string; }
 export interface StockReservation { id: string; product_id: string; quantity: number | string; location: string; purpose: string; status: string; source_reference: string | null; created_at: string; updated_at: string; }
 export interface ReservationInput { quantity: number; location?: string; purpose: string; source_reference?: string; }
 export interface IssueInput { quantity: number; reservation_id?: string; location?: string; source_reference?: string; idempotency_key: string; }
@@ -24,7 +25,7 @@ export interface PurchaseReceiptInput { line_id: string; quantity: number; locat
 export interface UpdateCheckResult { current_version: string; latest_version: string; update_available: boolean; release_name: string; release_url: string; published_at: string | null; windows_installer_url: string | null; }
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
-export const appVersion = import.meta.env.VITE_APP_VERSION ?? '0.14.0';
+export const appVersion = import.meta.env.VITE_APP_VERSION ?? '0.15.0';
 export const apiConfigured = Boolean(baseUrl);
 export const standaloneConfigured = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 export const backendConfigured = apiConfigured || standaloneConfigured;
@@ -40,6 +41,7 @@ export const api = {
   updateProduct: (id: string, input: ProductInput) => localOrApi<Product>('local_update_product', `/api/v1/products/${id}`, { id, input: { ...input, selling_price: String(input.selling_price) } }, { method: 'PUT', body: JSON.stringify(input) }),
   archiveProduct: (id: string) => localOrApi<unknown>('local_archive_product', `/api/v1/products/${id}`, { id }, { method: 'DELETE' }),
   stockSummary: (id: string) => localOrApi<StockSummary>('local_stock_summary', `/api/v1/products/${id}/stock`, { id }),
+  listStockMovements: (id: string) => localOrApi<StockMovement[]>('local_list_stock_movements', `/api/v1/products/${id}/stock/movements`, { id }),
   receiveStock: (id: string, quantity: number) => { const idempotencyKey = crypto.randomUUID(); return localOrApi<unknown>('local_receive_stock', `/api/v1/products/${id}/stock/receipts`, { id, input: { quantity: String(quantity), idempotency_key: idempotencyKey } }, { method: 'POST', body: JSON.stringify({ quantity, idempotency_key: idempotencyKey }) }); },
   listReservations: (id: string) => localOrApi<StockReservation[]>('local_list_reservations', `/api/v1/products/${id}/stock/reservations`, { id }),
   reserveStock: (id: string, input: ReservationInput) => localOrApi<StockReservation>('local_reserve_stock', `/api/v1/products/${id}/stock/reservations`, { id, input: { ...input, quantity: String(input.quantity) } }, { method: 'POST', body: JSON.stringify(input) }),

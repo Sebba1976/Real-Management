@@ -4,6 +4,8 @@ The first workflow is available through Dashboard, Inventory, Customers & Suppli
 
 The Settings page includes an in-app Help and task guide with the current step-by-step workflows. The What's new? button in the lower-right corner summarises the latest release.
 
+In Inventory, select History on a product row to inspect its stock movements. Entries are read-only and show the signed quantity, movement type, location, source and timestamp; use Receive, Reserve, Release or Issue for supported changes.
+
 Use Settings before entering operational data to save the business identity and default tax details for this local workspace. The identity is currently local-only and is not yet synchronised to the PostgreSQL API.
 
 For API mode, start PostgreSQL, set `DATABASE_URL`, run `cargo run -p real-management-api`, then build the frontend with `VITE_API_BASE_URL=http://127.0.0.1:8787`. The frontend will load and save products and parties through the Rust API. Use Receive on an inventory row to create an idempotent stock receipt. Use Reserve to reduce available stock for a job/customer reference, Release to return an unused reservation, and Issue to consume stock; partial issues leave the remaining reservation active. The public GitHub Pages site remains a browser-local demonstration because GitHub Pages cannot host the Rust service or PostgreSQL.

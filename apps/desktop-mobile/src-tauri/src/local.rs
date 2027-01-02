@@ -51,6 +51,18 @@ pub struct StockSummary {
     pub available: String,
 }
 #[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct StockMovement {
+    pub id: String,
+    pub product_id: String,
+    pub movement_type: String,
+    pub quantity: String,
+    pub location: String,
+    pub unit_cost: Option<String>,
+    pub source_reference: Option<String>,
+    pub idempotency_key: String,
+    pub created_at: String,
+}
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct StockReservation {
     pub id: String,
     pub product_id: String,
@@ -382,6 +394,17 @@ pub async fn local_stock_summary(
         reserved: reserved_value,
         available: (on - reserved).normalize().to_string(),
     })
+}
+#[tauri::command]
+pub async fn local_list_stock_movements(
+    db: State<'_, LocalDb>,
+    id: String,
+) -> Result<Vec<StockMovement>, String> {
+    sqlx::query_as("SELECT id,product_id,movement_type,quantity,location,unit_cost,source_reference,idempotency_key,created_at FROM stock_movements WHERE product_id=? ORDER BY created_at DESC")
+        .bind(id)
+        .fetch_all(&db.0)
+        .await
+        .map_err(|e| e.to_string())
 }
 #[tauri::command]
 pub async fn local_receive_stock(

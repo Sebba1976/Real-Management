@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.15.0] - 2027-01-02
+
+### Inventory movement history
+
+- Added a per-product stock history drill-down showing the immutable movement ledger, quantity, location, source and timestamp.
+- Added equivalent SQLite and PostgreSQL API read endpoints.
+- Kept the slice read-only and migration-free; existing stock records and reservations are preserved.
+- Verification: frontend check/build and Rust format, Clippy and tests passed. Windows packaging and release publication follow.
+
 ## [0.14.0] - 2027-01-02
 
 ### Help, release actions and What's new

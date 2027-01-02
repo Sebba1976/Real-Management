@@ -31,6 +31,10 @@ pub fn router(state: AppState) -> Router {
             get(list_product_suppliers).post(add_product_supplier),
         )
         .route("/api/v1/products/{id}/stock", get(stock_summary))
+        .route(
+            "/api/v1/products/{id}/stock/movements",
+            get(list_stock_movements),
+        )
         .route("/api/v1/products/{id}/stock/receipts", post(receive_stock))
         .route(
             "/api/v1/products/{id}/photos",
@@ -269,6 +273,19 @@ async fn stock_summary(
     let summary = sqlx::query_as::<_, StockSummary>("SELECT $1::uuid AS product_id, COALESCE((SELECT SUM(quantity) FROM stock_movements WHERE product_id=$1), 0) AS on_hand, COALESCE((SELECT SUM(quantity) FROM stock_reservations WHERE product_id=$1 AND status='active'), 0) AS reserved, COALESCE((SELECT SUM(quantity) FROM stock_movements WHERE product_id=$1), 0) - COALESCE((SELECT SUM(quantity) FROM stock_reservations WHERE product_id=$1 AND status='active'), 0) AS available")
         .bind(product_id).fetch_one(&pool).await?;
     Ok(Json(summary))
+}
+
+async fn list_stock_movements(
+    Path(id): Path<String>,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<StockMovement>>, ApiError> {
+    let rows = sqlx::query_as::<_, StockMovement>(
+        "SELECT * FROM stock_movements WHERE product_id=$1 ORDER BY created_at DESC",
+    )
+    .bind(parse_uuid(&id)?)
+    .fetch_all(&pool)
+    .await?;
+    Ok(Json(rows))
 }
 
 async fn receive_stock(

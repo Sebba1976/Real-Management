@@ -28,6 +28,7 @@ pub fn run() {
             local::local_update_party,
             local::local_archive_party,
             local::local_stock_summary,
+            local::local_list_stock_movements,
             local::local_receive_stock,
             local::local_list_reservations,
             local::local_reserve_stock,

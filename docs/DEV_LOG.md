@@ -1,5 +1,15 @@
 # Development log
 
+## 2027-01-02 — v0.15.0 — Inventory movement history
+
+- **Scope:** Continue the inventory phase with an auditable stock-ledger drill-down.
+- **Files:** `apps/api/src/routes.rs`, `apps/desktop-mobile/src-tauri/src/local.rs`, `apps/desktop-mobile/src-tauri/src/lib.rs`, `apps/frontend/src/lib/api.ts`, `apps/frontend/src/App.svelte`, `apps/frontend/src/app.css`, version manifests and release documentation.
+- **Behaviour:** Inventory rows now expose History. The desktop and API paths return stock movements newest-first with movement type, signed quantity, location, source reference and UTC timestamp. The view is read-only so ledger integrity is retained.
+- **Data/migration impact:** None. This slice reads the existing `stock_movements` table and does not alter or delete records.
+- **Verification:** Frontend check/build, Rust format, Clippy, workspace tests and desktop compile passed. Interactive installed-app testing and live PostgreSQL integration remain untested.
+- **Assumptions:** The current local ledger remains the authority for standalone mode; stock adjustment, stocktake, serial units and multi-location enforcement remain later slices.
+- **Rollback:** Revert the release commit; no database rollback is required.
+
 ## 2027-01-02 — v0.14.0 — Help, release actions and What's new
 
 - **Scope:** Make release links usable in the Windows desktop shell and add concise in-app guidance without cluttering the main workspace.

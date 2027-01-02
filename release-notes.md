@@ -1,3 +1,13 @@
+## Real Management v0.15.0
+
+This release adds inventory movement history for audit and troubleshooting.
+
+- Select History on an inventory row to inspect ledger entries.
+- View movement type, signed quantity, location, source reference and UTC timestamp.
+- The view is read-only and does not alter existing stock or reservations.
+
+Windows installers are included as unsigned test packages. No database migration is required.
+
 ## Real Management v0.14.0
 
 This Windows release adds a compact What's new? panel, an in-app Help and task guide, and working release/installer actions from Settings.

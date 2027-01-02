@@ -66,6 +66,7 @@ h3 { margin: 0; color: #17324d; font-size: 1rem; letter-spacing: -.02em; }
 .quick-actions small { margin-top: .2rem; color: #81929c; font-size: .75rem; }
 .action-icon { width: 2rem; height: 2rem; }
 .form-panel { margin-bottom: 1rem; }
+.stock-history { margin-top: 1rem; }
 .photo-grid { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
 .photo-grid img, .logo-preview { width: 5rem; height: 5rem; border: 1px solid #d4e0e7; border-radius: .45rem; object-fit: cover; }
 .logo-preview { margin-top: 1rem; }
